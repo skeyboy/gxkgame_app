@@ -21,9 +21,6 @@ abstract class CommunityNote with _$CommunityNote {
 /// Feedback / suggestion entry submitted by users.
 @freezed
 abstract class FeedbackItem with _$FeedbackItem {
-  const factory FeedbackItem({
-    required String id,
-    required String content,
-    DateTime? createTime,
-  }) = _FeedbackItem;
+  const factory FeedbackItem({required String id, required String content, DateTime? createTime}) =
+      _FeedbackItem;
 }

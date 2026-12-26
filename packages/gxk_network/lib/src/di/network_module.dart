@@ -29,11 +29,7 @@ abstract class GxkNetworkModule {
   /// Interceptor order matters: auth header first, then field decryption, then
   /// error normalisation.
   @lazySingleton
-  Dio gxkDio(
-    GxkApiConfig config,
-    FieldCipher cipher,
-    AuthTokenStore tokenStore,
-  ) {
+  Dio gxkDio(GxkApiConfig config, FieldCipher cipher, AuthTokenStore tokenStore) {
     final Dio dio = Dio(
       BaseOptions(
         baseUrl: config.baseUrl,

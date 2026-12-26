@@ -32,10 +32,7 @@ abstract interface class AdminRepository {
 
   Future<List<AdminActivationCode>> fetchActivationCodes({String? keyword});
 
-  Future<List<AdminActivationCode>> generateCodes({
-    required int days,
-    required int count,
-  });
+  Future<List<AdminActivationCode>> generateCodes({required int days, required int count});
 
   Future<List<AdminNote>> fetchNotesForAudit({String? keyword});
 
@@ -43,11 +40,7 @@ abstract interface class AdminRepository {
 
   Future<List<GameTopic>> fetchTopics();
 
-  Future<void> saveTopic({
-    required String topicKey,
-    required String topicName,
-    required int sort,
-  });
+  Future<void> saveTopic({required String topicKey, required String topicName, required int sort});
 
   Future<void> deleteTopic(String topicKey);
 

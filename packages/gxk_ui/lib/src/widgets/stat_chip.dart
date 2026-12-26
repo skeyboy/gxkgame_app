@@ -51,9 +51,7 @@ class GxkStatChip extends StatelessWidget {
               const SizedBox(height: 1),
               Text(
                 label,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.outline,
-                ),
+                style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.outline),
               ),
             ],
           ),
@@ -62,10 +60,6 @@ class GxkStatChip extends StatelessWidget {
     );
 
     if (onTap == null) return content;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: content,
-    );
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(12), child: content);
   }
 }

@@ -68,20 +68,15 @@ abstract final class AppRoutePaths {
 
   static String discoverTopicOf(String key) => '/discover/topics/$key';
 
-  static String searchOf(String keyword) =>
-      '/search?keyword=${Uri.encodeComponent(keyword)}';
+  static String searchOf(String keyword) => '/search?keyword=${Uri.encodeComponent(keyword)}';
 
   static String gamesOf({String? keyword, String? categoryId}) {
     final Map<String, String> params = <String, String>{};
     if (keyword != null && keyword.isNotEmpty) params['keyword'] = keyword;
-    if (categoryId != null && categoryId.isNotEmpty)
-      params['cateId'] = categoryId;
+    if (categoryId != null && categoryId.isNotEmpty) params['cateId'] = categoryId;
     if (params.isEmpty) return games;
     final String query = params.entries
-        .map(
-          (MapEntry<String, String> e) =>
-              '${e.key}=${Uri.encodeComponent(e.value)}',
-        )
+        .map((MapEntry<String, String> e) => '${e.key}=${Uri.encodeComponent(e.value)}')
         .join('&');
     return '$games?$query';
   }

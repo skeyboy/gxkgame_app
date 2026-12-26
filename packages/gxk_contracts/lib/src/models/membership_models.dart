@@ -42,10 +42,7 @@ abstract class LotteryResult with _$LotteryResult {
 /// Outcome of `POST /UserActivity/redeem-code`.
 @freezed
 abstract class RedeemResult with _$RedeemResult {
-  const factory RedeemResult({
-    @Default(0) int days,
-    @Default('') String message,
-  }) = _RedeemResult;
+  const factory RedeemResult({@Default(0) int days, @Default('') String message}) = _RedeemResult;
 }
 
 /// WeChat pay order (created or queried).

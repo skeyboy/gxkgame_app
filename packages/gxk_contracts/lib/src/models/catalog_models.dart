@@ -58,8 +58,6 @@ abstract class BannerItem with _$BannerItem {
 /// Filter payload for `GET /Game/recommend`.
 @freezed
 abstract class RecommendQuery with _$RecommendQuery {
-  const factory RecommendQuery({
-    @Default(<String>[]) List<String> types,
-    String? mood,
-  }) = _RecommendQuery;
+  const factory RecommendQuery({@Default(<String>[]) List<String> types, String? mood}) =
+      _RecommendQuery;
 }

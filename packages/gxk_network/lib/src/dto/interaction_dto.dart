@@ -21,11 +21,8 @@ abstract class SaveNoteRequestDto with _$SaveNoteRequestDto {
 /// `POST /game/updateNote` body (moderation).
 @freezed
 abstract class UpdateNoteRequestDto with _$UpdateNoteRequestDto {
-  const factory UpdateNoteRequestDto({
-    required String noteId,
-    bool? visible,
-    String? content,
-  }) = _UpdateNoteRequestDto;
+  const factory UpdateNoteRequestDto({required String noteId, bool? visible, String? content}) =
+      _UpdateNoteRequestDto;
 
   factory UpdateNoteRequestDto.fromJson(Map<String, dynamic> json) =>
       _$UpdateNoteRequestDtoFromJson(json);
@@ -34,11 +31,8 @@ abstract class UpdateNoteRequestDto with _$UpdateNoteRequestDto {
 /// `POST /game/userfav` body.
 @freezed
 abstract class UserFavRequestDto with _$UserFavRequestDto {
-  const factory UserFavRequestDto({
-    required String articleId,
-    bool? isFav,
-    bool? favorite,
-  }) = _UserFavRequestDto;
+  const factory UserFavRequestDto({required String articleId, bool? isFav, bool? favorite}) =
+      _UserFavRequestDto;
 
   factory UserFavRequestDto.fromJson(Map<String, dynamic> json) =>
       _$UserFavRequestDtoFromJson(json);
@@ -76,8 +70,7 @@ abstract class FavoriteItemDto with _$FavoriteItemDto {
     String? createdAt,
   }) = _FavoriteItemDto;
 
-  factory FavoriteItemDto.fromJson(Map<String, dynamic> json) =>
-      _$FavoriteItemDtoFromJson(json);
+  factory FavoriteItemDto.fromJson(Map<String, dynamic> json) => _$FavoriteItemDtoFromJson(json);
 }
 
 /// `POST /game/saveDownloadLog` body.
@@ -109,8 +102,7 @@ abstract class FetchLinkEnvelopeDto with _$FetchLinkEnvelopeDto {
   String? get resolvedLink => switch (data) {
     final String url when url.isNotEmpty => url,
     final Map<String, dynamic> map =>
-      (map['url'] ?? map['link'] ?? map['downLink'] ?? map['panLink'])
-          ?.toString(),
+      (map['url'] ?? map['link'] ?? map['downLink'] ?? map['panLink'])?.toString(),
     _ => null,
   };
 
@@ -176,8 +168,7 @@ abstract class UserInfoDto with _$UserInfoDto {
 
   int get resolvedPoints => parseInt(points);
 
-  factory UserInfoDto.fromJson(Map<String, dynamic> json) =>
-      _$UserInfoDtoFromJson(json);
+  factory UserInfoDto.fromJson(Map<String, dynamic> json) => _$UserInfoDtoFromJson(json);
 }
 
 /// `POST /auth/saveUser` body (profile editing / password change).

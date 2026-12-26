@@ -65,18 +65,13 @@ class GxkGameCard extends StatelessWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 6),
                     Row(
                       children: <Widget>[
                         if (isTop) ...<Widget>[
-                          _Tag(
-                            label: 'TOP',
-                            color: GxkColors.brand.withValues(alpha: 0.12),
-                          ),
+                          _Tag(label: 'TOP', color: GxkColors.brand.withValues(alpha: 0.12)),
                           const SizedBox(width: 6),
                         ],
                         if (categoryName.isNotEmpty)
@@ -129,25 +124,17 @@ class GxkGameCard extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 8),
                   Row(
                     children: <Widget>[
                       if (isTop) ...<Widget>[
-                        _Tag(
-                          label: 'TOP',
-                          color: GxkColors.brand.withValues(alpha: 0.12),
-                        ),
+                        _Tag(label: 'TOP', color: GxkColors.brand.withValues(alpha: 0.12)),
                         const SizedBox(width: 6),
                       ],
                       if (categoryName.isNotEmpty)
-                        _Tag(
-                          label: categoryName,
-                          color: theme.colorScheme.surfaceContainerHighest,
-                        ),
+                        _Tag(label: categoryName, color: theme.colorScheme.surfaceContainerHighest),
                       const Spacer(),
                       if (publishDate != null)
                         Text(
@@ -203,9 +190,7 @@ class _Cover extends StatelessWidget {
         width: width,
         height: height,
         fit: BoxFit.cover,
-        errorBuilder:
-            (BuildContext context, Object error, StackTrace? stackTrace) =>
-                placeholder,
+        errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) => placeholder,
       ),
     );
   }
@@ -230,10 +215,7 @@ class _RankBadge extends StatelessWidget {
       child: Text(
         '$rank',
         textAlign: TextAlign.center,
-        style: theme.textTheme.titleMedium?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w800,
-        ),
+        style: theme.textTheme.titleMedium?.copyWith(color: color, fontWeight: FontWeight.w800),
       ),
     );
   }
@@ -249,17 +231,12 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(6),
-      ),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(6)),
       child: Text(
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: Theme.of(
-          context,
-        ).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
       ),
     );
   }

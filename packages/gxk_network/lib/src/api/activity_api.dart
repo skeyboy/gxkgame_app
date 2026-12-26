@@ -29,9 +29,7 @@ abstract class ActivityApi {
 
   /// `POST /UserActivity/redeem-code`.
   @POST('/UserActivity/redeem-code')
-  Future<ActivityResultEnvelopeDto> redeemCode(
-    @Body() RedeemCodeRequestDto body,
-  );
+  Future<ActivityResultEnvelopeDto> redeemCode(@Body() RedeemCodeRequestDto body);
 
   /// `GET /UserActivity/activation-codes`.
   @GET('/UserActivity/activation-codes')
@@ -43,9 +41,7 @@ abstract class ActivityApi {
 
   /// `POST /UserActivity/generate-codes`.
   @POST('/UserActivity/generate-codes')
-  Future<ActivationCodeEnvelopeDto> generateCodes(
-    @Body() GenerateCodesRequestDto body,
-  );
+  Future<ActivationCodeEnvelopeDto> generateCodes(@Body() GenerateCodesRequestDto body);
 
   /// `GET /UserActivity/users`.
   @GET('/UserActivity/users')
@@ -57,7 +53,5 @@ abstract class ActivityApi {
 
   /// `GET /UserActivity/statistics`.
   @GET('/UserActivity/statistics')
-  Future<ActivityStatisticsEnvelopeDto> fetchStatistics({
-    @Query('days') int? days,
-  });
+  Future<ActivityStatisticsEnvelopeDto> fetchStatistics({@Query('days') int? days});
 }

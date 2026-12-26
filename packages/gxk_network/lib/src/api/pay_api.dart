@@ -11,21 +11,15 @@ abstract class PayApi {
 
   /// `POST /WechatPay/member/create`.
   @POST('/WechatPay/member/create')
-  Future<PaymentOrderEnvelopeDto> createMemberOrder(
-    @Body() CreateOrderRequestDto body,
-  );
+  Future<PaymentOrderEnvelopeDto> createMemberOrder(@Body() CreateOrderRequestDto body);
 
   /// `POST /WechatPay/game/create`.
   @POST('/WechatPay/game/create')
-  Future<PaymentOrderEnvelopeDto> createGameOrder(
-    @Body() CreateOrderRequestDto body,
-  );
+  Future<PaymentOrderEnvelopeDto> createGameOrder(@Body() CreateOrderRequestDto body);
 
   /// `POST /WechatPay/status` — poll by `outTradeNo`.
   @POST('/WechatPay/status')
-  Future<PaymentOrderEnvelopeDto> queryStatus(
-    @Body() OrderStatusRequestDto body,
-  );
+  Future<PaymentOrderEnvelopeDto> queryStatus(@Body() OrderStatusRequestDto body);
 
   /// `GET /WechatPay/paidList`.
   @GET('/WechatPay/paidList')

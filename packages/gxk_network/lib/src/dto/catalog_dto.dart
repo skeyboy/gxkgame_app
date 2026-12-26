@@ -35,8 +35,7 @@ abstract class GameCategoryDto with _$GameCategoryDto {
 
   String get resolvedName => name ?? cateName ?? '';
 
-  factory GameCategoryDto.fromJson(Map<String, dynamic> json) =>
-      _$GameCategoryDtoFromJson(json);
+  factory GameCategoryDto.fromJson(Map<String, dynamic> json) => _$GameCategoryDtoFromJson(json);
 }
 
 /// Envelope for `GET /Game/recommend` and `GET /Game/topicArticleList`.

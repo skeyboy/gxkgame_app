@@ -23,9 +23,7 @@ abstract class AdminApi {
 
   /// `POST /game/updateSwitchData` — batch switch update.
   @POST('/game/updateSwitchData')
-  Future<AdminPatchEnvelopeDto> updateSwitchData(
-    @Body() Map<String, dynamic> body,
-  );
+  Future<AdminPatchEnvelopeDto> updateSwitchData(@Body() Map<String, dynamic> body);
 
   /// `POST /game/sync-to-new` — sync a game to the new data source.
   @POST('/game/sync-to-new')

@@ -10,9 +10,7 @@ abstract class AdminTopicListEnvelopeDto with _$AdminTopicListEnvelopeDto {
   const factory AdminTopicListEnvelopeDto({
     @Default(0) int code,
     @Default('') String message,
-    @JsonKey(fromJson: adminTopicListFromJson)
-    @Default(<AdminTopicDto>[])
-    List<AdminTopicDto> data,
+    @JsonKey(fromJson: adminTopicListFromJson) @Default(<AdminTopicDto>[]) List<AdminTopicDto> data,
   }) = _AdminTopicListEnvelopeDto;
 
   factory AdminTopicListEnvelopeDto.fromJson(Map<String, dynamic> json) =>
@@ -31,8 +29,7 @@ abstract class AdminTopicDto with _$AdminTopicDto {
     @Default(0) int articleCount,
   }) = _AdminTopicDto;
 
-  factory AdminTopicDto.fromJson(Map<String, dynamic> json) =>
-      _$AdminTopicDtoFromJson(json);
+  factory AdminTopicDto.fromJson(Map<String, dynamic> json) => _$AdminTopicDtoFromJson(json);
 }
 
 /// `POST /Game/saveTopic`, `/Game/addTopicArticle`, `/Game/removeTopicArticle`.
@@ -116,8 +113,7 @@ abstract class AdminDeviceDto with _$AdminDeviceDto {
 
   bool get isOnline => parseBool(online);
 
-  factory AdminDeviceDto.fromJson(Map<String, dynamic> json) =>
-      _$AdminDeviceDtoFromJson(json);
+  factory AdminDeviceDto.fromJson(Map<String, dynamic> json) => _$AdminDeviceDtoFromJson(json);
 }
 
 /// Envelope of note audit lists (`GET /game/noteList` with visible filter).
@@ -126,9 +122,7 @@ abstract class AdminNoteListEnvelopeDto with _$AdminNoteListEnvelopeDto {
   const factory AdminNoteListEnvelopeDto({
     @Default(0) int code,
     @Default('') String message,
-    @JsonKey(fromJson: adminNoteListFromJson)
-    @Default(<AdminNoteDto>[])
-    List<AdminNoteDto> data,
+    @JsonKey(fromJson: adminNoteListFromJson) @Default(<AdminNoteDto>[]) List<AdminNoteDto> data,
   }) = _AdminNoteListEnvelopeDto;
 
   factory AdminNoteListEnvelopeDto.fromJson(Map<String, dynamic> json) =>
@@ -152,6 +146,5 @@ abstract class AdminNoteDto with _$AdminNoteDto {
 
   bool get isVisible => parseBool(visible);
 
-  factory AdminNoteDto.fromJson(Map<String, dynamic> json) =>
-      _$AdminNoteDtoFromJson(json);
+  factory AdminNoteDto.fromJson(Map<String, dynamic> json) => _$AdminNoteDtoFromJson(json);
 }

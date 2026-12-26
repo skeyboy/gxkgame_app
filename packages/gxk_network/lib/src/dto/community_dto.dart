@@ -10,10 +10,8 @@ part 'community_dto.g.dart';
 /// against a live capture (see `docs/04-desktop-mobile-module-plan.md` §5.1).
 @freezed
 abstract class FeedbackRequestDto with _$FeedbackRequestDto {
-  const factory FeedbackRequestDto({
-    required String content,
-    @Default(1) int type,
-  }) = _FeedbackRequestDto;
+  const factory FeedbackRequestDto({required String content, @Default(1) int type}) =
+      _FeedbackRequestDto;
 
   factory FeedbackRequestDto.fromJson(Map<String, dynamic> json) =>
       _$FeedbackRequestDtoFromJson(json);
@@ -25,9 +23,7 @@ abstract class FeedbackListEnvelopeDto with _$FeedbackListEnvelopeDto {
   const factory FeedbackListEnvelopeDto({
     @Default(0) int code,
     @Default('') String message,
-    @JsonKey(fromJson: feedbackListFromJson)
-    @Default(<FeedbackDto>[])
-    List<FeedbackDto> data,
+    @JsonKey(fromJson: feedbackListFromJson) @Default(<FeedbackDto>[]) List<FeedbackDto> data,
   }) = _FeedbackListEnvelopeDto;
 
   factory FeedbackListEnvelopeDto.fromJson(Map<String, dynamic> json) =>
@@ -46,6 +42,5 @@ abstract class FeedbackDto with _$FeedbackDto {
     int? type,
   }) = _FeedbackDto;
 
-  factory FeedbackDto.fromJson(Map<String, dynamic> json) =>
-      _$FeedbackDtoFromJson(json);
+  factory FeedbackDto.fromJson(Map<String, dynamic> json) => _$FeedbackDtoFromJson(json);
 }

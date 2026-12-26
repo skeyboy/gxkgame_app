@@ -8,8 +8,5 @@ abstract interface class ProfileRepository {
   /// `POST /auth/saveUser` — passwords, when present, must be encrypted.
   Future<void> saveProfile({required String name, String? email});
 
-  Future<void> changePassword({
-    required String oldPassword,
-    required String newPassword,
-  });
+  Future<void> changePassword({required String oldPassword, required String newPassword});
 }

@@ -7,8 +7,7 @@ part 'favorite_dao.g.dart';
 
 /// Data access for the offline favorites table.
 @DriftAccessor(tables: [Favorites])
-class FavoriteDao extends DatabaseAccessor<GxkDatabase>
-    with _$FavoriteDaoMixin {
+class FavoriteDao extends DatabaseAccessor<GxkDatabase> with _$FavoriteDaoMixin {
   FavoriteDao(super.attachedDatabase);
 
   Future<void> upsert(FavoriteCacheRecord record) =>
@@ -19,9 +18,7 @@ class FavoriteDao extends DatabaseAccessor<GxkDatabase>
     await batch(
       (Batch batch) => batch.insertAllOnConflictUpdate(
         favorites,
-        records
-            .map((FavoriteCacheRecord r) => r.toCompanion())
-            .toList(growable: false),
+        records.map((FavoriteCacheRecord r) => r.toCompanion()).toList(growable: false),
       ),
     );
   }
@@ -39,10 +36,7 @@ class FavoriteDao extends DatabaseAccessor<GxkDatabase>
     );
   }
 
-  Future<List<FavoriteCacheRecord>> fetchAll({
-    int limit = 20,
-    int offset = 0,
-  }) async {
+  Future<List<FavoriteCacheRecord>> fetchAll({int limit = 20, int offset = 0}) async {
     final rows =
         await (select(favorites)
               ..orderBy(<OrderClauseGenerator<Favorites>>[
@@ -64,9 +58,8 @@ class FavoriteDao extends DatabaseAccessor<GxkDatabase>
 
   Future<int> count() => favorites.select().count();
 
-  Future<int> remove(String articleId) => (delete(
-    favorites,
-  )..where((Favorites t) => t.articleId.equals(articleId))).go();
+  Future<int> remove(String articleId) =>
+      (delete(favorites)..where((Favorites t) => t.articleId.equals(articleId))).go();
 
   Future<int> clear() => delete(favorites).go();
 }

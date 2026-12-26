@@ -9,10 +9,7 @@ abstract interface class FavoriteRepository {
   Future<void> toggleFavorite(String articleId, bool favorite);
 
   /// `GET /game/downList` with offline drift fallback.
-  Future<List<DownloadRecord>> fetchDownloadLogs({
-    int page = 1,
-    int pageSize = 20,
-  });
+  Future<List<DownloadRecord>> fetchDownloadLogs({int page = 1, int pageSize = 20});
 
   /// `POST /game/saveDownloadLog` plus local log insertion.
   Future<void> saveDownloadLog({

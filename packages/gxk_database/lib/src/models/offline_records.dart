@@ -33,10 +33,8 @@ class CheckinCacheRecord {
   final String date;
   final int pointsAwarded;
 
-  CheckinRecordsCompanion toCompanion() => CheckinRecordsCompanion.insert(
-    date: date,
-    pointsAwarded: Value<int>(pointsAwarded),
-  );
+  CheckinRecordsCompanion toCompanion() =>
+      CheckinRecordsCompanion.insert(date: date, pointsAwarded: Value<int>(pointsAwarded));
 }
 
 class OrderCacheRecord {

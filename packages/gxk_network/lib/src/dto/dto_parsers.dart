@@ -5,22 +5,15 @@ library;
 
 /// Extracts a typed list from a JSON value that may be a list, a paged
 /// envelope, or null.
-List<T> parseDtoList<T>(
-  Object? value,
-  T Function(Map<String, dynamic> json) fromJson,
-) {
+List<T> parseDtoList<T>(Object? value, T Function(Map<String, dynamic> json) fromJson) {
   if (value == null) return <T>[];
   final Object? list = switch (value) {
     final List<dynamic> raw => raw,
-    final Map<String, dynamic> map =>
-      map['list'] ?? map['items'] ?? map['data'] ?? map['records'],
+    final Map<String, dynamic> map => map['list'] ?? map['items'] ?? map['data'] ?? map['records'],
     _ => null,
   };
   if (list is! List) return <T>[];
-  return list
-      .whereType<Map<String, dynamic>>()
-      .map(fromJson)
-      .toList(growable: false);
+  return list.whereType<Map<String, dynamic>>().map(fromJson).toList(growable: false);
 }
 
 /// Extracts a list of strings from a JSON list, a comma-separated string, or
@@ -36,8 +29,7 @@ List<String> parseStringList(Object? value) {
   }
   final Object? raw = switch (value) {
     final List<dynamic> list => list,
-    final Map<String, dynamic> map =>
-      map['list'] ?? map['urls'] ?? map['links'] ?? map['data'],
+    final Map<String, dynamic> map => map['list'] ?? map['urls'] ?? map['links'] ?? map['data'],
     _ => null,
   };
   if (raw is List) {

@@ -12,10 +12,7 @@ class CheckinDao extends DatabaseAccessor<GxkDatabase> with _$CheckinDaoMixin {
 
   Future<void> record(String date, {int pointsAwarded = 0}) =>
       into(checkinRecords).insertOnConflictUpdate(
-        CheckinCacheRecord(
-          date: date,
-          pointsAwarded: pointsAwarded,
-        ).toCompanion(),
+        CheckinCacheRecord(date: date, pointsAwarded: pointsAwarded).toCompanion(),
       );
 
   Future<CheckinCacheRecord?> find(String date) async {
@@ -26,8 +23,7 @@ class CheckinDao extends DatabaseAccessor<GxkDatabase> with _$CheckinDaoMixin {
     return CheckinCacheRecord(date: row.date, pointsAwarded: row.pointsAwarded);
   }
 
-  Future<bool> hasCheckedIn(String date) =>
-      find(date).then((CheckinCacheRecord? r) => r != null);
+  Future<bool> hasCheckedIn(String date) => find(date).then((CheckinCacheRecord? r) => r != null);
 
   Future<List<CheckinCacheRecord>> recent({int limit = 30}) async {
     final rows =
@@ -38,10 +34,7 @@ class CheckinDao extends DatabaseAccessor<GxkDatabase> with _$CheckinDaoMixin {
               ..limit(limit))
             .get();
     return rows
-        .map(
-          (r) =>
-              CheckinCacheRecord(date: r.date, pointsAwarded: r.pointsAwarded),
-        )
+        .map((r) => CheckinCacheRecord(date: r.date, pointsAwarded: r.pointsAwarded))
         .toList(growable: false);
   }
 

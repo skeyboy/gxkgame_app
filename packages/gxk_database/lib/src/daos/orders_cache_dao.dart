@@ -7,8 +7,7 @@ part 'orders_cache_dao.g.dart';
 
 /// Data access for locally cached payment orders.
 @DriftAccessor(tables: [OrdersCache])
-class OrdersCacheDao extends DatabaseAccessor<GxkDatabase>
-    with _$OrdersCacheDaoMixin {
+class OrdersCacheDao extends DatabaseAccessor<GxkDatabase> with _$OrdersCacheDaoMixin {
   OrdersCacheDao(super.attachedDatabase);
 
   Future<void> upsert(OrderCacheRecord record) =>
@@ -19,9 +18,7 @@ class OrdersCacheDao extends DatabaseAccessor<GxkDatabase>
     await batch(
       (Batch batch) => batch.insertAllOnConflictUpdate(
         ordersCache,
-        records
-            .map((OrderCacheRecord r) => r.toCompanion())
-            .toList(growable: false),
+        records.map((OrderCacheRecord r) => r.toCompanion()).toList(growable: false),
       ),
     );
   }
@@ -40,10 +37,7 @@ class OrdersCacheDao extends DatabaseAccessor<GxkDatabase>
     );
   }
 
-  Future<List<OrderCacheRecord>> fetchAll({
-    String? type,
-    int limit = 50,
-  }) async {
+  Future<List<OrderCacheRecord>> fetchAll({String? type, int limit = 50}) async {
     final query = select(ordersCache);
     if (type != null && type.isNotEmpty) {
       query.where((OrdersCache t) => t.type.equals(type));

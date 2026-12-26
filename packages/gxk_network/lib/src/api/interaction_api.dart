@@ -52,9 +52,7 @@ abstract class InteractionApi {
 
   /// `GET /Game/game-purchased`.
   @GET('/Game/game-purchased')
-  Future<GamePurchasedEnvelopeDto> isGamePurchased({
-    @Query('articleId') required String articleId,
-  });
+  Future<GamePurchasedEnvelopeDto> isGamePurchased({@Query('articleId') required String articleId});
 
   /// `GET /auth/userInfo` — `id` is required by the server.
   @GET('/auth/userInfo')

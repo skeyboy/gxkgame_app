@@ -44,8 +44,7 @@ abstract class PointsInfoDto with _$PointsInfoDto {
 
   String get resolvedUserName => userName ?? name ?? '';
 
-  factory PointsInfoDto.fromJson(Map<String, dynamic> json) =>
-      _$PointsInfoDtoFromJson(json);
+  factory PointsInfoDto.fromJson(Map<String, dynamic> json) => _$PointsInfoDtoFromJson(json);
 }
 
 /// Common envelope for check-in / lottery / limited lottery / redeem code.
@@ -126,8 +125,7 @@ abstract class ActivationCodeDto with _$ActivationCodeDto {
 /// `POST /UserActivity/redeem-code` body.
 @freezed
 abstract class RedeemCodeRequestDto with _$RedeemCodeRequestDto {
-  const factory RedeemCodeRequestDto({required String code}) =
-      _RedeemCodeRequestDto;
+  const factory RedeemCodeRequestDto({required String code}) = _RedeemCodeRequestDto;
 
   factory RedeemCodeRequestDto.fromJson(Map<String, dynamic> json) =>
       _$RedeemCodeRequestDtoFromJson(json);
@@ -136,10 +134,8 @@ abstract class RedeemCodeRequestDto with _$RedeemCodeRequestDto {
 /// `POST /UserActivity/generate-codes` body.
 @freezed
 abstract class GenerateCodesRequestDto with _$GenerateCodesRequestDto {
-  const factory GenerateCodesRequestDto({
-    required int days,
-    required int count,
-  }) = _GenerateCodesRequestDto;
+  const factory GenerateCodesRequestDto({required int days, required int count}) =
+      _GenerateCodesRequestDto;
 
   factory GenerateCodesRequestDto.fromJson(Map<String, dynamic> json) =>
       _$GenerateCodesRequestDtoFromJson(json);
@@ -181,14 +177,12 @@ abstract class ActivityUserDto with _$ActivityUserDto {
 
   String get resolvedId => id ?? userId ?? '';
 
-  factory ActivityUserDto.fromJson(Map<String, dynamic> json) =>
-      _$ActivityUserDtoFromJson(json);
+  factory ActivityUserDto.fromJson(Map<String, dynamic> json) => _$ActivityUserDtoFromJson(json);
 }
 
 /// Envelope of `GET /UserActivity/statistics`.
 @freezed
-abstract class ActivityStatisticsEnvelopeDto
-    with _$ActivityStatisticsEnvelopeDto {
+abstract class ActivityStatisticsEnvelopeDto with _$ActivityStatisticsEnvelopeDto {
   const factory ActivityStatisticsEnvelopeDto({
     @Default(0) int code,
     @Default('') String message,

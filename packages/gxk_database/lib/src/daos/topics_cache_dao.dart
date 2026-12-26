@@ -7,8 +7,7 @@ part 'topics_cache_dao.g.dart';
 
 /// Data access for the offline topics list.
 @DriftAccessor(tables: [TopicsCache])
-class TopicsCacheDao extends DatabaseAccessor<GxkDatabase>
-    with _$TopicsCacheDaoMixin {
+class TopicsCacheDao extends DatabaseAccessor<GxkDatabase> with _$TopicsCacheDaoMixin {
   TopicsCacheDao(super.attachedDatabase);
 
   Future<void> upsert(TopicCacheRecord record) =>
@@ -19,9 +18,7 @@ class TopicsCacheDao extends DatabaseAccessor<GxkDatabase>
     await batch(
       (Batch batch) => batch.insertAllOnConflictUpdate(
         topicsCache,
-        records
-            .map((TopicCacheRecord r) => r.toCompanion())
-            .toList(growable: false),
+        records.map((TopicCacheRecord r) => r.toCompanion()).toList(growable: false),
       ),
     );
   }

@@ -21,8 +21,7 @@ abstract class CreateOrderRequestDto with _$CreateOrderRequestDto {
 /// Body for `POST /WechatPay/status`.
 @freezed
 abstract class OrderStatusRequestDto with _$OrderStatusRequestDto {
-  const factory OrderStatusRequestDto({required String outTradeNo}) =
-      _OrderStatusRequestDto;
+  const factory OrderStatusRequestDto({required String outTradeNo}) = _OrderStatusRequestDto;
 
   factory OrderStatusRequestDto.fromJson(Map<String, dynamic> json) =>
       _$OrderStatusRequestDtoFromJson(json);
@@ -88,14 +87,12 @@ abstract class PaymentOrderDto with _$PaymentOrderDto {
 
   String get resolvedOrderId => orderId ?? outTradeNo ?? orderNo ?? '';
 
-  double get resolvedAmount => parseDouble(
-    amount ?? (totalFee != null ? parseDouble(totalFee) / 100 : null),
-  );
+  double get resolvedAmount =>
+      parseDouble(amount ?? (totalFee != null ? parseDouble(totalFee) / 100 : null));
 
   String get resolvedQrCode => qrCode ?? codeUrl ?? payUrl ?? '';
 
-  factory PaymentOrderDto.fromJson(Map<String, dynamic> json) =>
-      _$PaymentOrderDtoFromJson(json);
+  factory PaymentOrderDto.fromJson(Map<String, dynamic> json) => _$PaymentOrderDtoFromJson(json);
 }
 
 /// Envelope of `GET /Game/box-download-links`.
