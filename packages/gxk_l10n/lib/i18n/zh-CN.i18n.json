@@ -1,0 +1,83 @@
+{
+  "appTitle": "游戏更新库",
+  "appTagline": "单机游戏更新 · 榜单 · 留言",
+  "nav": {
+    "home": "首页",
+    "games": "游戏库",
+    "hot": "热门榜",
+    "login": "登录",
+    "logout": "退出登录"
+  },
+  "home": {
+    "greeting": "欢迎回来，{{name}}",
+    "guest": "未登录，登录后可同步会员状态",
+    "todayHot": "今日热门",
+    "lastMonthHot": "近 30 天热门",
+    "recentTitle": "最近浏览",
+    "openGames": "进入游戏库",
+    "openHot": "查看热门榜",
+    "emptyRecent": "暂无浏览记录",
+    "emptyHot": "暂无榜单数据",
+    "memberBadge": "会员",
+    "adminBadge": "管理员"
+  },
+  "games": {
+    "title": "游戏库",
+    "searchHint": "搜索游戏名 / 关键词",
+    "search": "搜索",
+    "total": "共 {{count}} 款游戏",
+    "empty": "没有找到相关游戏",
+    "previous": "上一页",
+    "next": "下一页",
+    "page": "第 {{page}} / {{total}} 页",
+    "fromCache": "离线缓存",
+    "recentSearches": "最近搜索"
+  },
+  "detail": {
+    "title": "游戏详情",
+    "codeTitle": "解压码",
+    "copyCode": "复制解压码",
+    "copied": "已复制到剪贴板",
+    "linksTitle": "下载地址",
+    "baidu": "百度网盘",
+    "quark": "夸克网盘",
+    "xunlei": "迅雷网盘",
+    "author": "来源",
+    "publishDate": "发布日期",
+    "readTimes": "阅读",
+    "noLinks": "暂无可用链接",
+    "noCode": "暂无解压码",
+    "expand": "展开全部内容",
+    "collapse": "收起内容",
+    "notesTitle": "玩家留言"
+  },
+  "hot": {
+    "title": "热门榜",
+    "today": "今日",
+    "yesterday": "昨日",
+    "lastMonth": "近 30 天",
+    "downloads": "{{count}} 次下载",
+    "empty": "暂无数据"
+  },
+  "login": {
+    "title": "账号登录",
+    "subtitle": "密码将经 AES-256-CBC 加密后提交",
+    "email": "邮箱",
+    "password": "密码",
+    "submit": "登录",
+    "submitting": "登录中…",
+    "emailRequired": "请输入邮箱",
+    "emailInvalid": "邮箱格式不正确",
+    "passwordRequired": "请输入密码",
+    "passwordTooShort": "密码至少 6 位",
+    "success": "登录成功",
+    "failed": "登录失败：{{message}}"
+  },
+  "common": {
+    "retry": "重试",
+    "loading": "加载中…",
+    "error": "出错了",
+    "unknownError": "未知错误",
+    "back": "返回"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "appTitle": "GXK Game Library",
+  "appTagline": "Game updates · ranks · community notes",
+  "nav": {
+    "home": "Home",
+    "games": "Library",
+    "hot": "Hot",
+    "login": "Sign in",
+    "logout": "Sign out"
+  },
+  "home": {
+    "greeting": "Welcome back, {{name}}",
+    "guest": "Not signed in — sign in to sync your membership",
+    "todayHot": "Trending today",
+    "lastMonthHot": "Top of the last 30 days",
+    "recentTitle": "Recently viewed",
+    "openGames": "Open game library",
+    "openHot": "View hot rankings",
+    "emptyRecent": "Nothing viewed yet",
+    "emptyHot": "No ranking data",
+    "memberBadge": "Member",
+    "adminBadge": "Admin"
+  },
+  "games": {
+    "title": "Game library",
+    "searchHint": "Search title / keyword",
+    "search": "Search",
+    "total": "{{count}} games in total",
+    "empty": "No matching games",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} / {{total}}",
+    "fromCache": "Offline cache",
+    "recentSearches": "Recent searches"
+  },
+  "detail": {
+    "title": "Game detail",
+    "codeTitle": "Extract code",
+    "copyCode": "Copy code",
+    "copied": "Copied to clipboard",
+    "linksTitle": "Download links",
+    "baidu": "Baidu Netdisk",
+    "quark": "Quark Drive",
+    "xunlei": "Xunlei Drive",
+    "author": "Source",
+    "publishDate": "Published",
+    "readTimes": "Views",
+    "noLinks": "No links available",
+    "noCode": "No extract code",
+    "expand": "Show full description",
+    "collapse": "Collapse description",
+    "notesTitle": "Player notes"
+  },
+  "hot": {
+    "title": "Hot rankings",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "lastMonth": "Last 30 days",
+    "downloads": "{{count}} downloads",
+    "empty": "No data"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Your password is AES-256-CBC encrypted before submission",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "emailRequired": "Please enter your email",
+    "emailInvalid": "Invalid email address",
+    "passwordRequired": "Please enter your password",
+    "passwordTooShort": "Password must be at least 6 characters",
+    "success": "Signed in",
+    "failed": "Sign in failed: {{message}}"
+  },
+  "common": {
+    "retry": "Retry",
+    "loading": "Loading…",
+    "error": "Something went wrong",
+    "unknownError": "Unknown error",
+    "back": "Back"
+  }
+}
