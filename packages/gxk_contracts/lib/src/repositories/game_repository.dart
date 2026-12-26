@@ -15,7 +15,11 @@ abstract interface class GameRepository {
   Future<GameStats> fetchStats();
 
   /// `GET /game/noteList` — guest notes for a game.
-  Future<List<GameNote>> fetchNotes({int page = 1, int pageSize = 20, int? type});
+  Future<List<GameNote>> fetchNotes({
+    int page = 1,
+    int pageSize = 20,
+    int? type,
+  });
 
   /// `GET /game/todayCount` — today's counters.
   Future<int> fetchTodayCount();

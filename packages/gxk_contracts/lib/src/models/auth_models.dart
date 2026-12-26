@@ -19,10 +19,8 @@ abstract class AuthUser with _$AuthUser {
 /// Access token plus the signed-in user.
 @freezed
 abstract class AuthSession with _$AuthSession {
-  const factory AuthSession({
-    required String token,
-    required AuthUser user,
-  }) = _AuthSession;
+  const factory AuthSession({required String token, required AuthUser user}) =
+      _AuthSession;
 
   const AuthSession._();
 
