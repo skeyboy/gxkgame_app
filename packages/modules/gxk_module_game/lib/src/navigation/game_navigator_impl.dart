@@ -14,8 +14,8 @@ class GameNavigatorImpl implements GameNavigator {
   final RootStackRouter _router;
 
   @override
-  Future<void> openGameList({String? keyword}) async {
-    await _router.push<void>(GameListRoute(keyword: keyword));
+  Future<void> openGameList({String? keyword, String? categoryId}) async {
+    await _router.push<void>(GameListRoute(keyword: keyword, categoryId: categoryId));
   }
 
   @override
@@ -26,5 +26,10 @@ class GameNavigatorImpl implements GameNavigator {
   @override
   Future<void> openHotRank() async {
     await _router.push<void>(HotRankRoute());
+  }
+
+  @override
+  Future<void> openSearch({String? keyword}) async {
+    await _router.push<void>(SearchRoute(keyword: keyword));
   }
 }
