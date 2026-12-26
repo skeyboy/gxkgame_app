@@ -1,0 +1,41 @@
+name: gxk_module_game
+description: Game feature module — implements GameRepository & GameNavigator, owns game list/detail/hot-rank pages and their router.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  auto_route: ^11.0.0
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.0.0
+  freezed_annotation: ^3.1.0
+  get_it: ^9.2.1
+  gxk_contracts:
+    path: ../../gxk_contracts
+  gxk_core:
+    path: ../../gxk_core
+  gxk_database:
+    path: ../../gxk_database
+  gxk_l10n:
+    path: ../../gxk_l10n
+  gxk_network:
+    path: ../../gxk_network
+  gxk_ui:
+    path: ../../gxk_ui
+  injectable: ^3.0.0
+
+dev_dependencies:
+  auto_route_generator: ^10.4.0
+  build_runner: ^2.16.0
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  freezed: ^4.0.1
+  injectable_generator: ^3.1.4
+
+flutter:
+  uses-material-design: true
