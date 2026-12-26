@@ -18,3 +18,28 @@ extension LoginDataDtoMapper on LoginDataDto {
     );
   }
 }
+
+extension UserInfoDtoMapper on UserInfoDto {
+  /// Maps `GET /auth/userInfo` into the editable [UserProfile] contract.
+  UserProfile toProfile() => UserProfile(
+    id: resolvedId,
+    name: name ?? '',
+    email: email ?? '',
+    points: resolvedPoints,
+    isPermanent: isPermanent ?? isVip ?? false,
+    isAdmin: isAdmin ?? false,
+    vipExpireDate: parseGxkDate(expTime),
+  );
+}
+
+extension AuthUserMapper on AuthUser {
+  /// Session fallback so the profile page can render before / without a fetch.
+  UserProfile toProfile() => UserProfile(
+    id: userId,
+    name: name ?? '',
+    email: email ?? '',
+    isPermanent: isPremium,
+    isAdmin: isAdmin,
+    vipExpireDate: expTime,
+  );
+}
