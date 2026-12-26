@@ -1,0 +1,23 @@
+name: gxkgame_workspace
+description: gxkgame.com unofficial multi-platform client — pub workspace root.
+publish_to: none
+
+environment:
+  sdk: ^3.12.0
+
+workspace:
+  - packages/gxk_core
+  - packages/gxk_contracts
+  - packages/gxk_network
+  - packages/gxk_database
+  - packages/gxk_l10n
+  - packages/gxk_ui
+  - packages/modules/gxk_module_auth
+  - packages/modules/gxk_module_game
+  - packages/modules/gxk_module_home
+  - apps/desktop
+  - apps/mobile
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+

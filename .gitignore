@@ -1,0 +1,48 @@
+# macOS
+.DS_Store
+
+# IDE / 编辑器
+.idea/
+.vscode/
+*.iml
+
+# WorkBuddy 本地工作区数据
+.workbuddy/
+
+# Dart / Flutter 构建产物与依赖缓存
+.dart_tool/
+**/.dart_tool/
+.pub-cache/
+**/.pub-cache/
+build/
+**/build/
+*.log
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# build_runner 生成物（clone 后运行 build_runner 重新生成）
+*.g.dart
+*.freezed.dart
+*.config.dart
+*.gr.dart
+*.module.dart
+*.gen.dart
+*.mocks.dart
+
+# FVM：SDK 软链指向本机绝对路径，不入库
+.fvm/flutter_sdk
+.fvm/release
+.fvm/version
+.fvm/versions/
+
+# Android 生成文件与签名
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+**/*.keystore
+**/*.jks
+
+# Apple 平台生成文件
+**/Pods/
+**/.symlinks/
+**/Flutter/ephemeral/

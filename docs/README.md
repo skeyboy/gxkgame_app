@@ -1,0 +1,10 @@
+# gxkgame_app 文档索引
+
+| 文件 | 内容 |
+|---|---|
+| [01-api-analysis.md](01-api-analysis.md) | gxkgame.com 接口逆向：请求链路、AES-256-CBC 字段加解密规范、字段清单、明文/密文双路由、端点总表、安全评价 |
+| [02-architecture.md](02-architecture.md) | Flutter pub workspace 架构方案：包/模块划分、契约层、injectable 微包 DI、auto_route 路由汇总、网络管线、drift、riverpod、slang、flutter_gen、测试策略 |
+| [data/crypto-spec.json](data/crypto-spec.json) | 机器可读加密规范（算法、key/iv、密文字段、请求加密字段、检测启发式、8 组测试向量） |
+| [data/api-endpoints.json](data/api-endpoints.json) | 机器可读端点规格（参数、鉴权、密文字段、分页/错误约定、本期接入范围） |
+| [data/sample_raw.json](data/sample_raw.json) | 真实接口原始响应（`GET /api/game/93ouaatos4c0?userId=0&type=1`，密文） |
+| [data/sample_decoded.json](data/sample_decoded.json) | 同一响应的全量字段解码结果（明文） |

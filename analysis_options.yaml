@@ -1,0 +1,25 @@
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - "**/*.gr.dart"
+    - "**/*.config.dart"
+    - "**/*.module.dart"
+    - "**/*.mocks.dart"
+    - "**/gen/**"
+    - "**/build/**"
+    - ".dart_tool/**"
+  errors:
+    invalid_annotation_target: ignore
+    # Flutter 3.50 deprecates `package:flutter/material.dart` in favour of the
+    # separate `material_ui` package; keeping the standard import avoids pulling
+    # a new dependency into every workspace package while upstream libs migrate.
+    deprecated_member_use: ignore
+
+linter:
+  rules:
+    prefer_single_quotes: false
+    always_use_package_imports: false
+    avoid_print: true
+    require_trailing_commas: false
+    public_member_api_docs: false

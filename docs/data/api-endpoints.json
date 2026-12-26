@@ -1,0 +1,214 @@
+{
+  "site": "https://gxkgame.com",
+  "baseUrl": "https://gxkgame.com/api",
+  "client": "Vite + React SPA (axios baseURL '/api'), backend ASP.NET Core",
+  "envelope": {
+    "success": { "code": 0, "message": "", "data": "object | array | null" },
+    "businessError": { "code": 1, "message": "错误描述", "data": null },
+    "tokenExpired": "HTTP 401 或 code == 401，前端清空 Authorization 并跳转 /login"
+  },
+  "auth": {
+    "type": "bearer",
+    "header": "Authorization",
+    "format": "Bearer <token>",
+    "tokenFrom": "POST /auth/login -> data.token",
+    "signature": "none (无时间戳、无 nonce、无请求签名)"
+  },
+  "pagination": {
+    "request": ["page (1-based)", "pageSize"],
+    "response": ["list", "currentPage", "pageSize", "totalCount", "totalPages"],
+    "notes": [
+      "/game/list 服务端把 pageSize 钳制到最大 20（传 50/100 仍返回 20）",
+      "/game/noteList 不钳制 pageSize（实测 100 可用）",
+      "page 超过 totalPages 返回空 list，不报错"
+    ]
+  },
+  "endpoints": [
+    {
+      "id": "game.list",
+      "method": "GET",
+      "path": "/game/list",
+      "auth": false,
+      "query": { "page": "int", "pageSize": "int (max 20)", "keyword": "string?", "cateId": "string? 分类ID，如 jsby", "type": "int? 1=PC新游 2=更新 等" },
+      "encryptedFields": "list[].title/titleId/categoryName/imglink/publishDate/visible/code/downLink/downLinkKQ",
+      "plainFields": "list[].articleId/isAdult/isTop/articleType/tags/fileSize；分页元数据",
+      "notes": "totalCount 实测 16436；支持关键词搜索、分类过滤"
+    },
+    {
+      "id": "game.detail.encrypted",
+      "method": "GET",
+      "path": "/game/{articleId}",
+      "auth": false,
+      "query": { "userId": "string (必填，游客传 0)", "type": "int (必填，1 可用)" },
+      "encryptedFields": "title/categoryName/imglink/content/contents/thumbnail/publishDate/downLink/visible/downLinkKQ/downLinkXL/author/code/realCode/extCode/ispan",
+      "plainFields": "articleId/isFav/isAdult/tags/fileSize",
+      "notes": "publishDate 解码后为英文长日期 'Sunday, November 29, 2026'"
+    },
+    {
+      "id": "game.detail.plain",
+      "method": "GET",
+      "path": "/game/getDetailById",
+      "auth": false,
+      "query": { "id": "string (articleId，必填)" },
+      "encryptedFields": "无（整条明文返回）",
+      "notes": "与加密路由同数据源，直接返回明文；后端参数校验字段名为 id"
+    },
+    {
+      "id": "game.stats",
+      "method": "GET",
+      "path": "/game/sta",
+      "auth": false,
+      "encryptedFields": "today[]/yesterday[]/lastMonth[] 的 title、downloadCount",
+      "plainFields": "articleId"
+    },
+    {
+      "id": "game.todayCount",
+      "method": "GET",
+      "path": "/game/todayCount",
+      "auth": false,
+      "encryptedFields": "无",
+      "plainFields": "date/articleInfoCount/articleInfoAppCount/softwareArticleCount/totalCount"
+    },
+    {
+      "id": "game.notes",
+      "method": "GET",
+      "path": "/game/noteList",
+      "auth": false,
+      "query": { "page": "int", "pageSize": "int", "type": "int? 1=留言", "visible": "string? True" },
+      "encryptedFields": "list[].noteId/content/isTop/createTime/userId",
+      "plainFields": "list[].type/isMember/isPermanent；分页元数据",
+      "notes": "createTime 解码后为 '12/24/2026 20:25:26'（M/d/yyyy HH:mm:ss）"
+    },
+    {
+      "id": "game.topics",
+      "method": "GET",
+      "path": "/Game/topicList",
+      "auth": false,
+      "encryptedFields": "无",
+      "plainFields": "topicKey/topicName/sort/articleCount"
+    },
+    {
+      "id": "auth.login",
+      "method": "POST",
+      "path": "/auth/login",
+      "auth": false,
+      "body": { "Email": "string", "Password": "AES(password) -> Base64" },
+      "response": "data.token + data.user{userId,email,surname,expTime,isPremium,isAdmin}",
+      "notes": "错误账号返回 code:1 '用户名或者密码错误！'；登录成功后 Authorization: Bearer <token>"
+    },
+    {
+      "id": "auth.sendRegisterCode",
+      "method": "POST",
+      "path": "/auth/sendRegisterCode",
+      "auth": false,
+      "body": { "email": "string" }
+    },
+    {
+      "id": "auth.register",
+      "method": "POST",
+      "path": "/auth/register",
+      "auth": false,
+      "body": { "email": "string", "name": "string", "password": "AES(password)", "surname": "新用户", "code": "邮箱验证码" },
+      "response": "data.token + data.user"
+    },
+    {
+      "id": "auth.sendResetCode",
+      "method": "POST",
+      "path": "/auth/sendResetCode",
+      "auth": false,
+      "body": { "email": "string" }
+    },
+    {
+      "id": "auth.resetPassword",
+      "method": "POST",
+      "path": "/auth/resetPassword",
+      "auth": false,
+      "body": { "email": "string", "code": "string", "newPassword": "AES(newPassword)" }
+    },
+    {
+      "id": "auth.userInfo",
+      "method": "GET",
+      "path": "/auth/userInfo",
+      "auth": true,
+      "query": { "id": "string" },
+      "notes": "不带 id 返回 400 ValidationProblemDetails"
+    },
+    {
+      "id": "game.fetchUrl",
+      "method": "GET",
+      "path": "/game/fetchUrl",
+      "auth": true,
+      "query": { "url": "string", "articleId": "string", "type": "int" },
+      "notes": "下载地址换取/校验，缺少 url 参数返回 400"
+    },
+    {
+      "id": "game.fetchPanLink",
+      "method": "GET",
+      "path": "/Game/fetchPanLink",
+      "auth": true,
+      "query": { "url": "string", "articleId": "string" }
+    },
+    {
+      "id": "game.saveDownloadLog",
+      "method": "POST",
+      "path": "/game/saveDownloadLog",
+      "auth": true
+    },
+    {
+      "id": "userActivity.pointsInfo",
+      "method": "GET",
+      "path": "/UserActivity/points-info",
+      "auth": true,
+      "notes": "未登录返回 401 空响应体"
+    },
+    {
+      "id": "userActivity.checkin",
+      "method": "POST",
+      "path": "/UserActivity/checkin",
+      "auth": true
+    },
+    {
+      "id": "userActivity.lottery",
+      "method": "POST",
+      "path": "/UserActivity/lottery",
+      "auth": true
+    },
+    {
+      "id": "userActivity.redeemCode",
+      "method": "POST",
+      "path": "/UserActivity/redeem-code",
+      "auth": true
+    },
+    {
+      "id": "wechatPay.memberCreate",
+      "method": "POST",
+      "path": "/WechatPay/member/create",
+      "auth": true,
+      "body": { "memberPlanId": "PLAN_MONTH_30 | PLAN_QUARTER_90 | PLAN_LIFETIME", "description": "string", "totalFeeFen": "int" }
+    },
+    {
+      "id": "wechatPay.gameCreate",
+      "method": "POST",
+      "path": "/WechatPay/game/create",
+      "auth": true
+    },
+    {
+      "id": "wechatPay.status",
+      "method": "POST",
+      "path": "/WechatPay/status",
+      "auth": true,
+      "body": { "outTradeNo": "string" }
+    },
+    {
+      "id": "wechatPay.paidList",
+      "method": "GET",
+      "path": "/WechatPay/paidList",
+      "auth": true,
+      "query": { "page": "int", "keyword": "string?", "orderType": "MEMBER|GAME|COMMON?", "userId": "string?", "startDate": "yyyy-MM-dd?", "endDate": "yyyy-MM-dd?" }
+    }
+  ],
+  "scaffoldScope": {
+    "implementedInNetworkPackage": ["game.list", "game.detail.encrypted", "game.detail.plain", "game.stats", "game.todayCount", "game.notes", "game.topics", "auth.login", "auth.sendRegisterCode", "auth.register", "auth.sendResetCode", "auth.resetPassword"],
+    "documentedOnly": ["game.fetchUrl", "game.fetchPanLink", "game.saveDownloadLog", "userActivity.*", "wechatPay.*", "auth.userInfo"]
+  }
+}
