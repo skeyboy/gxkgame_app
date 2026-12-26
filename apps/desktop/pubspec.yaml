@@ -50,3 +50,8 @@ flutter_gen:
   output: lib/gen/
   line_length: 100
 
+hooks:
+  user_defines:
+    sqlite3:
+      source: source
+      path: ../../third_party/sqlite/sqlite3.c

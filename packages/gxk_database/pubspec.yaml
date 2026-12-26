@@ -25,3 +25,8 @@ dev_dependencies:
     sdk: flutter
   injectable_generator: ^3.1.4
 
+hooks:
+  user_defines:
+    sqlite3:
+      source: source
+      path: ../../third_party/sqlite/sqlite3.c
