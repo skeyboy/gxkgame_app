@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:gxk_l10n/gxk_l10n.dart';
 import 'package:gxk_ui/gxk_ui.dart';
 
+import 'gxk_mobile_shell.dart';
+
 /// Mobile composition root widget.
 ///
-/// The app layer owns only the shell: theme, localization provider and the
-/// root router. Every screen comes from a feature module's route list.
+/// The app layer owns only the shell: theme, localization provider, the
+/// persistent bottom navigation bar and the root router. Every screen comes
+/// from a feature module's route list.
 class GxkMobileApp extends StatelessWidget {
   const GxkMobileApp({required this.router, super.key});
 
@@ -22,6 +25,8 @@ class GxkMobileApp extends StatelessWidget {
         darkTheme: GxkTheme.dark(),
         themeMode: ThemeMode.system,
         routerConfig: router.config(),
+        builder: (BuildContext context, Widget? child) =>
+            GxkMobileShell(router: router, child: child),
       ),
     );
   }
