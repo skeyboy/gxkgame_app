@@ -4,8 +4,12 @@ import 'package:gxk_contracts/gxk_contracts.dart';
 import 'package:gxk_core/gxk_core.dart';
 import 'package:gxk_l10n/gxk_l10n.dart';
 import 'package:gxk_module_auth/gxk_module_auth.dart';
+import 'package:gxk_module_community/gxk_module_community.dart';
+import 'package:gxk_module_discovery/gxk_module_discovery.dart';
 import 'package:gxk_module_game/gxk_module_game.dart';
 import 'package:gxk_module_home/gxk_module_home.dart';
+import 'package:gxk_module_membership/gxk_module_membership.dart';
+import 'package:gxk_module_system/gxk_module_system.dart';
 
 import '../app/app_router.dart';
 import 'di.dart';
@@ -31,10 +35,15 @@ Future<AppRouter> bootstrap() async {
 }
 
 /// Feature modules in navigation-stack order (home owns the initial route).
+/// The admin console is desktop-only and never registered on mobile.
 List<AppModule> _registeredModules() => <AppModule>[
       GetIt.I<GxkModuleHome>(),
       GetIt.I<GxkModuleGame>(),
+      GetIt.I<GxkModuleDiscovery>(),
+      GetIt.I<GxkModuleCommunity>(),
+      GetIt.I<GxkModuleMembership>(),
       GetIt.I<GxkModuleAuth>(),
+      GetIt.I<GxkModuleSystem>(),
     ];
 
 Future<void> _initLocalization() async {

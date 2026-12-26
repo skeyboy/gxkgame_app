@@ -83,7 +83,8 @@ void main() {
   ) async {
     final AppRouter router = await pumpShell(tester);
 
-    await router.pushPath(AppRoutePaths.games);
+    // Do not await navigation: the route transition needs tester.pump to advance.
+    router.pushPath(AppRoutePaths.games);
     await tester.pumpAndSettle();
 
     expect(router.currentPath, AppRoutePaths.games);

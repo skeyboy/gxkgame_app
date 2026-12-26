@@ -15,11 +15,21 @@ workspace:
   - packages/modules/gxk_module_auth
   - packages/modules/gxk_module_game
   - packages/modules/gxk_module_home
+  - packages/modules/gxk_module_discovery
+  - packages/modules/gxk_module_community
+  - packages/modules/gxk_module_membership
+  - packages/modules/gxk_module_system
+  - packages/modules/gxk_module_admin
   - apps/desktop
   - apps/mobile
 
 dev_dependencies:
   flutter_lints: ^6.0.0
+
+# flutter_html 3.0.0 uses html's internal query_selector.matches, which was
+# removed in html 0.15.8; pin the last compatible 0.15.x release.
+dependency_overrides:
+  html: 0.15.6
 
 hooks:
   user_defines:

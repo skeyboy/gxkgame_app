@@ -114,6 +114,8 @@ class GxkMobileShell extends StatelessWidget {
                           icon: Icon(tab.icon),
                           selectedIcon: Icon(tab.selectedIcon),
                           label: tab.label,
+                          // Shell sits outside the router's Overlay; disable long-press tooltips.
+                          tooltip: '',
                         ),
                       )
                       .toList(growable: false),

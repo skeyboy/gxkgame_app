@@ -248,39 +248,20 @@ class _GxkDesktopShellState extends State<GxkDesktopShell> {
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
-          Tooltip(
-            message: '搜索 ($shortcutHint)',
-            child: TextButton.icon(
-              onPressed: () => _openPath(context, AppRoutePaths.search),
-              icon: const Icon(Icons.search_rounded, size: 20),
-              label: Text(narrow ? '搜索' : '全局搜索'),
-            ),
+          TextButton.icon(
+            onPressed: () => _openPath(context, AppRoutePaths.search),
+            icon: const Icon(Icons.search_rounded, size: 20),
+            label: Text(narrow ? '搜索' : '全局搜索'),
           ),
           if (!narrow) ...<Widget>[
             const SizedBox(width: 6),
             Text(shortcutHint, style: theme.textTheme.labelSmall),
             const SizedBox(width: 12),
           ],
-          PopupMenuButton<String>(
-            tooltip: signedIn ? '账户' : t.nav.login,
-            onSelected: (String action) => _onAccountSelected(context, action),
-            itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-              if (signedIn)
-                PopupMenuItem<String>(value: 'logout', child: Text(t.nav.logout))
-              else
-                PopupMenuItem<String>(value: 'login', child: Text(t.nav.login)),
-            ],
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(Icons.account_circle_outlined, color: theme.colorScheme.primary),
-                if (!narrow) ...<Widget>[
-                  const SizedBox(width: 6),
-                  Text(signedIn ? '账户' : t.nav.login),
-                  const Icon(Icons.expand_more, size: 18),
-                ],
-              ],
-            ),
+          TextButton.icon(
+            onPressed: () => _onAccountSelected(context, signedIn ? 'logout' : 'login'),
+            icon: Icon(Icons.account_circle_outlined, color: theme.colorScheme.primary),
+            label: Text(signedIn ? t.nav.logout : t.nav.login),
           ),
         ],
       ),

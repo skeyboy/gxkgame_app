@@ -69,10 +69,13 @@ void main() {
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).destinations.length, 6);
     for (final String label in <String>['首页', '游戏库', '发现', '社区', '会员', '关于']) {
-      expect(find.text(label), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(NavigationRail), matching: find.text(label)),
+        findsOneWidget,
+      );
     }
     expect(find.text('全局搜索'), findsOneWidget);
-    expect(find.byType(PopupMenuButton<String>), findsOneWidget);
+    expect(find.widgetWithText(TextButton, '登录'), findsOneWidget);
     expect(router.currentPath, AppRoutePaths.home);
 
     await tester.tap(find.text('发现'));
@@ -112,15 +115,10 @@ void main() {
   testWidgets('account menu degrades safely without AuthNavigator', (WidgetTester tester) async {
     final AppRouter router = await pumpShell(tester);
 
-    await tester.tap(find.byType(PopupMenuButton<String>));
-    await tester.pumpAndSettle();
-    final Finder loginItem = find.descendant(
-      of: find.byType(PopupMenuItem<String>),
-      matching: find.text('登录'),
-    );
-    expect(loginItem, findsOneWidget);
+    final Finder accountButton = find.widgetWithText(TextButton, '登录');
+    expect(accountButton, findsOneWidget);
 
-    await tester.tap(loginItem);
+    await tester.tap(accountButton);
     await tester.pumpAndSettle();
     expect(router.currentPath, AppRoutePaths.login);
   });

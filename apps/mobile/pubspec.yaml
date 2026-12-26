@@ -23,10 +23,18 @@ dependencies:
     path: ../../packages/gxk_l10n
   gxk_module_auth:
     path: ../../packages/modules/gxk_module_auth
+  gxk_module_community:
+    path: ../../packages/modules/gxk_module_community
+  gxk_module_discovery:
+    path: ../../packages/modules/gxk_module_discovery
   gxk_module_game:
     path: ../../packages/modules/gxk_module_game
   gxk_module_home:
     path: ../../packages/modules/gxk_module_home
+  gxk_module_membership:
+    path: ../../packages/modules/gxk_module_membership
+  gxk_module_system:
+    path: ../../packages/modules/gxk_module_system
   gxk_network:
     path: ../../packages/gxk_network
   gxk_ui:
