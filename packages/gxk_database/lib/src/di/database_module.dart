@@ -16,18 +16,20 @@ abstract class GxkDatabaseModule {
   @lazySingleton
   GxkDatabase get gxkDatabase => GxkDatabase(driftDatabase(name: 'gxk_game'));
 
+  // Resolving DAOs through the injected [GxkDatabase] singleton guarantees a
+  // single drift executor across all tables (avoids multiple-database warnings).
   @lazySingleton
-  GameCacheDao get gameCacheDao => gxkDatabase.gameCacheDao;
+  GameCacheDao gameCacheDao(GxkDatabase db) => db.gameCacheDao;
 
   @lazySingleton
-  FavoriteDao get favoriteDao => gxkDatabase.favoriteDao;
+  FavoriteDao favoriteDao(GxkDatabase db) => db.favoriteDao;
 
   @lazySingleton
-  CheckinDao get checkinDao => gxkDatabase.checkinDao;
+  CheckinDao checkinDao(GxkDatabase db) => db.checkinDao;
 
   @lazySingleton
-  OrdersCacheDao get ordersCacheDao => gxkDatabase.ordersCacheDao;
+  OrdersCacheDao ordersCacheDao(GxkDatabase db) => db.ordersCacheDao;
 
   @lazySingleton
-  TopicsCacheDao get topicsCacheDao => gxkDatabase.topicsCacheDao;
+  TopicsCacheDao topicsCacheDao(GxkDatabase db) => db.topicsCacheDao;
 }

@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:gxk_network/src/dto/activity_dto.dart';
-import 'package:gxk_network/src/dto/auth_dto.dart';
 import 'package:retrofit/retrofit.dart';
 
 part 'activity_api.g.dart';

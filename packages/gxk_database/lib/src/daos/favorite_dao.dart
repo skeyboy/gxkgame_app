@@ -56,7 +56,7 @@ class FavoriteDao extends DatabaseAccessor<GxkDatabase> with _$FavoriteDaoMixin 
         .toList(growable: false);
   }
 
-  Future<int> count() => favorites.select().count();
+  Future<int> count() => select(favorites).get().then((rows) => rows.length);
 
   Future<int> remove(String articleId) =>
       (delete(favorites)..where((Favorites t) => t.articleId.equals(articleId))).go();

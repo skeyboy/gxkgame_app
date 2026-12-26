@@ -24,6 +24,7 @@ abstract final class AppRoutePaths {
   static const String discoverMusic = '/discover/music';
 
   // --- Community ---
+  static const String community = '/community';
   static const String communityNotes = '/community/notes';
   static const String communityFaq = '/community/faq';
   static const String communityAbout = '/community/about';
@@ -41,6 +42,7 @@ abstract final class AppRoutePaths {
   static const String meProfile = '/me/profile';
   static const String meFavorites = '/me/favorites';
   static const String meDownloads = '/me/downloads';
+  static const String meOrders = '/me/orders';
 
   // --- Membership ---
   static const String membershipCheckin = '/membership/checkin';

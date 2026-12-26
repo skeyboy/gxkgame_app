@@ -38,7 +38,7 @@ class CheckinDao extends DatabaseAccessor<GxkDatabase> with _$CheckinDaoMixin {
         .toList(growable: false);
   }
 
-  Future<int> count() => checkinRecords.select().count();
+  Future<int> count() => select(checkinRecords).get().then((rows) => rows.length);
 
   Future<int> clear() => delete(checkinRecords).go();
 }
