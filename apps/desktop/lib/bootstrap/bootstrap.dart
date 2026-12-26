@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gxk_contracts/gxk_contracts.dart';
+import 'package:gxk_core/gxk_core.dart';
 import 'package:gxk_l10n/gxk_l10n.dart';
 import 'package:gxk_module_auth/gxk_module_auth.dart';
 import 'package:gxk_module_game/gxk_module_game.dart';
@@ -24,6 +25,7 @@ Future<AppRouter> bootstrap() async {
   getIt.registerSingleton<RootStackRouter>(router);
 
   await configureDependencies();
+  await getIt<AuthTokenStore>().restore();
   await _initLocalization();
   return router;
 }

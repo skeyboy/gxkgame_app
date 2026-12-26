@@ -11,4 +11,8 @@ abstract interface class AuthTokenStore {
   void saveToken(String token);
 
   void clearToken();
+
+  /// Restores a previously persisted token before the network layer reads it.
+  /// In-memory implementations keep the default no-op.
+  Future<void> restore() async {}
 }

@@ -35,6 +35,7 @@
   },
   "detail": {
     "title": "Game detail",
+    "contentTitle": "Description (Rich)",
     "codeTitle": "Extract code",
     "copyCode": "Copy code",
     "copied": "Copied to clipboard",

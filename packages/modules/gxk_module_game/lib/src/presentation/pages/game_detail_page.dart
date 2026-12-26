@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_html/flutter_html.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gxk_contracts/gxk_contracts.dart';
 import 'package:gxk_core/gxk_core.dart';
@@ -10,7 +11,7 @@ import 'package:gxk_module_game/src/presentation/utils/html_text.dart';
 import 'package:gxk_ui/gxk_ui.dart';
 
 /// Encrypted-route game detail: title, extract code, download links and the
-/// HTML description rendered as plain text.
+/// HTML description rendered as rich text (images / headings / tables).
 @RoutePage()
 class GameDetailPage extends ConsumerStatefulWidget {
   const GameDetailPage({super.key, required this.articleId});
@@ -155,17 +156,35 @@ class _GameDetailPageState extends ConsumerState<GameDetailPage> {
         if (description.isNotEmpty) ...<Widget>[
           const SizedBox(height: 12),
           _SectionCard(
-            title: t.detail.title,
+            title: t.detail.contentTitle,
             icon: Icons.article_rounded,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  description,
-                  maxLines: _expanded ? null : 10,
-                  overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
-                ),
+                if (_expanded)
+                  Html(
+                    data: detail.contentsHtml,
+                    style: <String, Style>{
+                      'body': Style(
+                        margin: Margins.zero,
+                        padding: HtmlPaddings.zero,
+                        lineHeight: LineHeight(1.6),
+                        fontSize: FontSize(theme.textTheme.bodyMedium?.fontSize ?? 14),
+                      ),
+                      'img': Style(
+                        width: Width(100, Unit.percent),
+                        height: Height.auto(),
+                      ),
+                      'h2': Style(fontWeight: FontWeight.w700),
+                    },
+                  )
+                else
+                  Text(
+                    description,
+                    maxLines: 10,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
+                  ),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(

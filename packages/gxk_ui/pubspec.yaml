@@ -23,3 +23,7 @@ flutter:
 flutter_gen:
   output: lib/gen/
   line_length: 100
+  assets:
+    outputs:
+      # gxk_ui is consumed as a package dependency -> prefix assets with package name
+      package_parameter_enabled: true

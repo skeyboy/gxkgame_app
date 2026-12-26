@@ -1,12 +1,7 @@
 import 'package:gxk_core/gxk_core.dart';
-import 'package:injectable/injectable.dart';
 
-/// In-memory [AuthTokenStore] registered under the core contract so the network
-/// layer can read the bearer token without depending on this module.
-///
-/// Persisting the token (secure storage) is an implementation detail left for
-/// a later milestone; the interface stays the same.
-@LazySingleton(as: AuthTokenStore)
+/// In-memory [AuthTokenStore] for tests and environments without a keychain.
+/// Production DI registers [SecureStorageAuthTokenStore] under the same contract.
 class InMemoryAuthTokenStore implements AuthTokenStore {
   String? _token;
 
@@ -21,4 +16,7 @@ class InMemoryAuthTokenStore implements AuthTokenStore {
 
   @override
   void clearToken() => _token = null;
+
+  @override
+  Future<void> restore() async {}
 }

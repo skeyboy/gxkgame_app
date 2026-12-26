@@ -49,6 +49,9 @@ class _MemoryTokenStore implements AuthTokenStore {
 
   @override
   void clearToken() => _token = null;
+
+  @override
+  Future<void> restore() async {}
 }
 
 void main() {

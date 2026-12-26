@@ -35,6 +35,7 @@
   },
   "detail": {
     "title": "游戏详情",
+    "contentTitle": "游戏介绍（图文）",
     "codeTitle": "解压码",
     "copyCode": "复制解压码",
     "copied": "已复制到剪贴板",
