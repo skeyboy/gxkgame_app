@@ -7,7 +7,7 @@ import 'package:injectable/injectable.dart';
 ///
 /// Exposes its routes to the app layer ([AppModule]) and registers its
 /// repository / navigator implementations under the contract interfaces in DI.
-@Singleton(as: AppModule)
+@Singleton()
 class GxkModuleMembership implements AppModule {
   GxkModuleMembership();
 

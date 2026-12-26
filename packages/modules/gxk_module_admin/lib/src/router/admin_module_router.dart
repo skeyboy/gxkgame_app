@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:flutter/widgets.dart';
 import 'package:gxk_contracts/gxk_contracts.dart';
 import '../presentation/pages/admin_activation_generate_page.dart';
 import '../presentation/pages/admin_activation_list_page.dart';
