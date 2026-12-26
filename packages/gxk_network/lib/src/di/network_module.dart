@@ -1,7 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:gxk_core/gxk_core.dart';
+import 'package:gxk_network/src/api/activity_api.dart';
+import 'package:gxk_network/src/api/admin_api.dart';
 import 'package:gxk_network/src/api/auth_api.dart';
+import 'package:gxk_network/src/api/catalog_api.dart';
+import 'package:gxk_network/src/api/community_api.dart';
 import 'package:gxk_network/src/api/game_api.dart';
+import 'package:gxk_network/src/api/interaction_api.dart';
+import 'package:gxk_network/src/api/pay_api.dart';
 import 'package:gxk_network/src/client/auth_interceptor.dart';
 import 'package:gxk_network/src/client/field_decrypt_interceptor.dart';
 import 'package:gxk_network/src/client/gxk_error_interceptor.dart';
@@ -23,7 +29,11 @@ abstract class GxkNetworkModule {
   /// Interceptor order matters: auth header first, then field decryption, then
   /// error normalisation.
   @lazySingleton
-  Dio gxkDio(GxkApiConfig config, FieldCipher cipher, AuthTokenStore tokenStore) {
+  Dio gxkDio(
+    GxkApiConfig config,
+    FieldCipher cipher,
+    AuthTokenStore tokenStore,
+  ) {
     final Dio dio = Dio(
       BaseOptions(
         baseUrl: config.baseUrl,
@@ -46,4 +56,22 @@ abstract class GxkNetworkModule {
 
   @lazySingleton
   AuthApi authApi(Dio dio) => AuthApi(dio);
+
+  @lazySingleton
+  CatalogApi catalogApi(Dio dio) => CatalogApi(dio);
+
+  @lazySingleton
+  InteractionApi interactionApi(Dio dio) => InteractionApi(dio);
+
+  @lazySingleton
+  ActivityApi activityApi(Dio dio) => ActivityApi(dio);
+
+  @lazySingleton
+  PayApi payApi(Dio dio) => PayApi(dio);
+
+  @lazySingleton
+  AdminApi adminApi(Dio dio) => AdminApi(dio);
+
+  @lazySingleton
+  CommunityApi communityApi(Dio dio) => CommunityApi(dio);
 }
