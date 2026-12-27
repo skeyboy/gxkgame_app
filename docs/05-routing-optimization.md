@@ -110,3 +110,41 @@ https://gxkgame.com/discover/topics/d加密    → /discover/topics/d%E5%8A%A0%E
 3. **返回结果穿透**：如业务需要 `push` 返回值，再把 `RouteInvoker` 泛型化为 `Future<T?>` 并同步调整 Navigator 契约。
 4. **深链去重策略**：当前同 URL 进程内只处理一次；若需允许用户重复点击同一链接，可改为带时间窗的去重。
 5. **装配收敛继续推进**：评估去掉 `GxkModuleX` 的 `@Singleton` 急切构造（减少启动时初始化全部 Repository/DB），或引入编译期模块清单生成以替代 `di.dart` 手写 `ExternalModule` 列表。
+
+## 10. 移动端验证与修复（2026-12-27，Android 实机）
+
+实机型号 `23113RKC6C`（Android 17 / HyperOS 4.0.2，1440×3200）验证发现并修复以下问题：
+
+### 10.1 按路径跳转命中首页前缀（`buildPageRoute` 默认前缀匹配）
+
+- **现象**：未登录访问 `gxk://me/favorites` 本应进入登录页，实际被推到第二个首页（带返回箭头）。
+- **根因**：`RootStackRouter.buildPageRoute(path)` 默认 `includePrefixMatches: true` 并返回**第一个**匹配；首页路由 `/` 是所有路径的前缀，因此所有 `_pushPath(...)` 导航（auth / home / community / membership / system / admin、`profile_page`、`admin_scaffold`、`membership_providers` 回退）全部落到 `HomeRoute`。
+- **修复**：`gxk_contracts/lib/src/navigation/route_path_resolver.dart`
+  - `resolveRouteByPath(router, path)`：用 `router.matcher.match(path)`（默认精确匹配）取唯一完整匹配，`PageRouteInfo.fromMatch(matches.last)`；未注册路径返回 `null`。
+  - `pushRoutePath(router, path, {replace})`：解析后 `push` / `replace`；未注册则 no-op（移动端缺省 admin 页不抛错）。
+  - 所有调用点改用该 helper（`game`/`discovery` 仍用生成路由对象，本身不受影响）。
+
+### 10.2 移动端 TabBar 改为 auto_route 嵌套 Tabs（切换不 push、二级页全屏遮挡）
+
+- **现象**：二级页（详情、设置、FAQ、登录等）仍显示底部导航栏；旧 Shell 用 `push` 切换 Tab，返回键会逐 Tab 回退且栈不断增长。
+- **修复**（`apps/mobile`）：
+  - `AppRouter`：把 5 个 Tab 根路由（`/`、`/discover/rank`、`/community`、`/membership/checkin`、`/me`）从模块平铺路由中抽出，作为 `GxkMobileShellRoute`（`/`、initial）的子路由（相对路径 `''`、`discover/rank`、`community`、`membership/checkin`、`me`），其余模块路由保持顶层。
+  - `GxkMobileShellPage`（`gxk_mobile_shell.dart`）用 `AutoTabsRouter(routes: tabRoutes, builder: ...)`：`NavigationBar.selectedIndex = tabsRouter.activeIndex`，`onDestinationSelected = tabsRouter.setActiveIndex` —— 切换 Tab 只切 `IndexedStack`，不 push、保留各 Tab 状态。
+  - 二级页由 root 栈 push 在 Shell 之上（`shellRouteName` 之外的任何路由），整页覆盖 Shell，TabBar 自然不可见；`pop` 回到 Shell 时保留原 Tab。
+  - `AppRouter.push` / `pushPath` 拦截 Tab 根目标（`/me`、`/discover/rank` 等，或 deep-link 解析出的「Shell + 单子路由」）：先 `popUntilRoot`（若二级页打开）再 `tabsRouter.setActiveIndex`，避免再推一个 Shell。URL→Navigator 契约调用方式保持不变。
+  - `GxkMobileApp` 删除 `MaterialApp.builder` 的 Shell 包装；`AppRouter.routes` 仍是 `AppModule` 列表的单一聚合入口。
+
+### 10.3 登录页增加注册相关入口；未授权跳转全屏登录
+
+- `LoginPage` 新增「忘记密码？」（→ `AuthNavigator.openForgotPassword`）与「还没有账号？立即注册」（→ `AuthNavigator.openRegister`），未注册导航契约时回退 `pushRoutePath`；新增 l10n 键 `login.forgotPassword / noAccount / goRegister`（zh-CN / en，slang 重新生成）。
+- `RegisterPage` 注册成功提示由 `login.success`（"登录成功"）改为「注册成功，请登录」，成功后返回上一页（登录页）。
+- 未登录访问 `requiresAuth` 路由（如 `gxk://me/favorites`）：`ExternalRouter` → `SessionRouteAuthGuard.redirectToLogin` → `AuthNavigator.openLogin` → 登录页 push 到 root 栈 Shell 之上 → **全屏显示、底部 TabBar 被遮挡**；返回后回到原 Tab。
+
+### 10.4 本轮验证
+
+| 项 | 结果 |
+|---|---|
+| `flutter analyze` | No issues found |
+| 全量测试 15 个目标 | **183 用例全绿**（contracts 14 / routing 12 / auth 20（新增登录页入口测试）/ home 6 / discovery 14 / community 14 / membership 25 / system 15 / admin 21 / game 13 / core 6 / network 4 / database 2 / desktop 9 / mobile 8（Shell 测试重写：Tab 切换不 push、二级页遮挡、返回保留 Tab、Tab 根拦截不重复 Shell）） |
+| `flutter build apk --debug` | 成功，无线 adb 安装到实机 |
+| 实机验证 | 5 Tab 点击切换（无 push / 无返回箭头、底栏保持）；发现榜→详情页全屏无底栏，返回回到发现 Tab；`gxk://me/favorites` → 全屏登录页（无底栏，含「忘记密码？」「立即注册」）；「立即注册」→ 注册页全屏；「前往登录」→ 全屏登录；「忘记密码？」→ 找回密码页全屏；`gxk://me` → 切换到「我的」Tab（不叠 Shell）；`gxk://community/faq`、`gxk://games/93ouaatos4c0` → 全屏二级页，返回保留原 Tab |
