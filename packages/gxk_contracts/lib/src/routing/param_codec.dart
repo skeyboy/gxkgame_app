@@ -4,14 +4,21 @@
 /// (already percent-decoded by `Uri`) and a strongly typed value. Invalid
 /// input must throw a [FormatException] so the registry can report
 /// `paramTypeMismatch` instead of crashing the router.
-abstract interface class ParamCodec<T> {
+abstract class ParamCodec<T> {
+  const ParamCodec();
+
   T decode(String raw);
+
+  /// Decodes all occurrences of one query key. The default joins them with
+  /// `,` so existing codecs stay compatible; codecs whose values may contain
+  /// the separator should override this to decode each occurrence directly.
+  T decodeAll(Iterable<String> rawValues) => decode(rawValues.join(','));
 
   String encode(T value);
 }
 
 /// Identity codec for non-empty string identifiers and keywords.
-final class StringParamCodec implements ParamCodec<String> {
+final class StringParamCodec extends ParamCodec<String> {
   const StringParamCodec();
 
   @override
@@ -22,7 +29,7 @@ final class StringParamCodec implements ParamCodec<String> {
 }
 
 /// `int` codec (`42` ↔ `42`).
-final class IntParamCodec implements ParamCodec<int> {
+final class IntParamCodec extends ParamCodec<int> {
   const IntParamCodec();
 
   @override
@@ -37,7 +44,7 @@ final class IntParamCodec implements ParamCodec<int> {
 }
 
 /// Boolean codec accepting `true`/`false` and `1`/`0`.
-final class BoolParamCodec implements ParamCodec<bool> {
+final class BoolParamCodec extends ParamCodec<bool> {
   const BoolParamCodec();
 
   @override
@@ -59,7 +66,7 @@ final class BoolParamCodec implements ParamCodec<bool> {
 }
 
 /// Enum codec using [Enum.name] as the stable wire string.
-final class EnumParamCodec<T extends Enum> implements ParamCodec<T> {
+final class EnumParamCodec<T extends Enum> extends ParamCodec<T> {
   const EnumParamCodec(this.values);
 
   final List<T> values;
@@ -76,8 +83,13 @@ final class EnumParamCodec<T extends Enum> implements ParamCodec<T> {
   String encode(T value) => value.name;
 }
 
-/// List codec for repeated query keys (joined with `,` by the registry).
-final class ListParamCodec<T> implements ParamCodec<List<T>> {
+/// List codec for repeated query keys.
+///
+/// [decodeAll] (used by [RouteUrlRegistry] for repeated query parameters)
+/// decodes each occurrence independently, so values containing [separator]
+/// are preserved. [decode] still splits on [separator] for single-string
+/// callers and canonical `buildUrl` round-trips.
+final class ListParamCodec<T> extends ParamCodec<List<T>> {
   const ListParamCodec(this.element, {this.separator = ','});
 
   final ParamCodec<T> element;
@@ -87,6 +99,11 @@ final class ListParamCodec<T> implements ParamCodec<List<T>> {
   List<T> decode(String raw) {
     if (raw.isEmpty) return const <Never>[];
     return raw.split(separator).map(element.decode).toList(growable: false);
+  }
+
+  @override
+  List<T> decodeAll(Iterable<String> rawValues) {
+    return rawValues.map(element.decode).toList(growable: false);
   }
 
   @override

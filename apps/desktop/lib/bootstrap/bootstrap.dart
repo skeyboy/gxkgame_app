@@ -33,7 +33,11 @@ Future<AppRouter> bootstrap() async {
   await configureDependencies();
   await getIt<AuthTokenStore>().restore();
   await _initLocalization();
-  GxkRouting.install(getIt: getIt, modules: _registeredModules());
+  GxkRouting.install(
+    getIt: getIt,
+    modules: _registeredModules(),
+    authGuard: SessionRouteAuthGuard(GetItRouteServiceLocator(getIt)),
+  );
   return router;
 }
 

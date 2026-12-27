@@ -21,6 +21,8 @@ final class RouteParamSpec<T> {
 
   T decode(String raw) => codec.decode(raw);
 
+  T decodeAll(Iterable<String> rawValues) => codec.decodeAll(rawValues);
+
   String encode(Object? value) => codec.encode(value as T);
 }
 

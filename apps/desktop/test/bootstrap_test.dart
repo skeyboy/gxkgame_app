@@ -81,6 +81,11 @@ void main() {
         router.routes.map((dynamic route) => route.path as String).toSet();
     final Set<String> specPatterns = registry.specs.map((RouteUrlSpec spec) => spec.pattern).toSet();
     expect(specPatterns, routePaths);
+    expect(
+      registry.specs.map((RouteUrlSpec spec) => spec.metadata.moduleId).toSet(),
+      router.moduleIds.toSet(),
+      reason: 'every registered AppModule must contribute URL specs and vice versa',
+    );
 
     expect(getIt.isRegistered<ExternalRouter>(), isTrue);
     expect(getIt.isRegistered<DeepLinkLauncher>(), isTrue);

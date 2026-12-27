@@ -32,12 +32,12 @@
 | 组件 | 职责 |
 |---|---|
 | `GetItRouteServiceLocator` | 把 GetIt 适配为 `RouteServiceLocator`，invoker 不直接依赖 GetIt |
-| `RouteAuthGuard` / `SessionRouteAuthGuard` | 读取 `AuthRepository.currentSession` 判断登录/管理员；未登录经 `AuthNavigator.openLogin()` 重定向 |
+| `RouteAuthGuard` / `SessionRouteAuthGuard`（`gxk_contracts`） | 读取 `AuthRepository.currentSession` 判断登录/管理员；未登录经 `AuthNavigator.openLogin()` 重定向；由组合根注入 `GxkRouting.install`，运行时包只依赖抽象 |
 | `ExternalRouter.open(url, {fromExternal})` | 归一化 → `RouteUrlRegistry.resolve` → 读取 `RouteMetadata` 守卫（外部禁入 / 登录 / 管理员）→ `spec.buildInvoker(locator)(args)`；返回 `RouteOpened` / `RouteLoginRequired` / `RouteOpenFailed(reason, detail)`，失败经 `onFailure` 上报 |
 | `DeepLinkLauncher` / `ExternalDeepLinkLauncher` | 全局主动调用入口（通知、推送、WebView 桥接等统一走它，与系统深链共享同一解析与守卫链路） |
 | `AppLinkSource` / `AppLinksSource` | `app_links` 适配层，便于测试替换 |
 | `DeepLinkService` | `start()` 订阅 `uriLinkStream` 并读取冷启动链接（失败回退 `getLatestLink`）；同一 URL 在本进程只分发一次；`dispose()` 取消订阅 |
-| `GxkRouting.install(getIt, modules)` | 一次装配：聚合所有 `AppModule.routeContributor.routeSpecs` → 注册 `RouteUrlRegistry` / `ExternalRouter` / `DeepLinkLauncher` / `DeepLinkService`（不自动 start） |
+| `GxkRouting.install(getIt, modules, authGuard)` | 一次装配：聚合所有 `AppModule.routeContributor.routeSpecs` → 注册 `RouteUrlRegistry` / `ExternalRouter` / `DeepLinkLauncher` / `DeepLinkService`（不自动 start） |
 
 ## 4. 模块贡献与 URL 映射（共 50 条 spec；mobile 32 条，desktop 50 条）
 
@@ -58,7 +58,7 @@
 
 ## 5. 应用装配与启动时序（desktop / mobile）
 
-1. `bootstrap()`：注册 `RootStackRouter` → `configureDependencies()` → `AuthTokenStore.restore()` → 本地化 → `GxkRouting.install(getIt, modules: _registeredModules())`。
+1. `bootstrap()`：注册 `RootStackRouter` → `configureDependencies()` → `AuthTokenStore.restore()` → 本地化 → `GxkRouting.install(getIt, modules: _registeredModules(), authGuard: SessionRouteAuthGuard(GetItRouteServiceLocator(getIt)))`。
 2. `main()`：`runApp(...)` 后通过 `addPostFrameCallback` 调用 `GetIt.I<DeepLinkService>().start()`，确保 Navigator 已挂载再分发链接（冷启动链接此时由 `getInitialLink` 补发）。
 3. `MaterialApp.router` 的 `router.config(deepLinkBuilder: ...)` 忽略 auto_route 自带的 OS 链接解析并固定返回 `DeepLink.defaultPath`（`/`），避免未注册路由导致白屏/重复跳转；全部外部链接统一交给 `DeepLinkService → ExternalRouter`。
 4. mobile shell 的「求资源」Tab 改用 `AppRoutePaths.community` 常量（删除本地重复常量）。

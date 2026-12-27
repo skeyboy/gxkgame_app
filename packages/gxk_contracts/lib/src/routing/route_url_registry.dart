@@ -59,11 +59,12 @@ final class RouteUrlRegistry {
   ) {
     final Map<String, Object?> values = <String, Object?>{};
     for (final RouteParamSpec<dynamic> param in spec.params) {
-      final String? raw = switch (param.location) {
-        ParamLocation.path => pathSegments[patternSegments.indexOf(':${param.name}')],
-        ParamLocation.query => _queryValue(queryAll[param.name]),
+      final Iterable<String> rawValues = switch (param.location) {
+        ParamLocation.path => <String>[pathSegments[patternSegments.indexOf(':${param.name}')]],
+        ParamLocation.query => queryAll[param.name] ?? const <String>[],
       };
-      if (raw == null || raw.isEmpty) {
+      final List<String> nonEmpty = rawValues.where((String raw) => raw.isNotEmpty).toList();
+      if (nonEmpty.isEmpty) {
         if (param.isRequired) {
           return RouteFailure(
             RouteFailureReason.missingParam,
@@ -76,7 +77,7 @@ final class RouteUrlRegistry {
         continue;
       }
       try {
-        values[param.name] = param.decode(raw);
+        values[param.name] = param.decodeAll(nonEmpty);
       } on FormatException catch (error) {
         return RouteFailure(
           RouteFailureReason.paramTypeMismatch,
@@ -90,11 +91,6 @@ final class RouteUrlRegistry {
       }
     }
     return RouteMatched(spec: spec, args: RouteArgs(values));
-  }
-
-  static String? _queryValue(List<String>? values) {
-    if (values == null || values.isEmpty) return null;
-    return values.length == 1 ? values.first : values.join(',');
   }
 
   static List<RouteUrlSpec> _sort(Iterable<RouteUrlSpec> specs) {

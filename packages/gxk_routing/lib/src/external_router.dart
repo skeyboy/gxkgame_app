@@ -1,7 +1,5 @@
 import 'package:gxk_contracts/gxk_contracts.dart';
 
-import 'route_auth_guard.dart';
-
 /// Outcome of [ExternalRouter.open] — returned instead of swallowed so
 /// callers, tests and analytics can distinguish every branch.
 sealed class RouteOpenResult {

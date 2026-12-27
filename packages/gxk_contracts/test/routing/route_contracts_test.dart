@@ -33,6 +33,11 @@ void main() {
       expect(listCodec.decode('1,2,3'), <int>[1, 2, 3]);
       expect(listCodec.encode(<int>[4, 5]), '4,5');
       expect(listCodec.decode(''), isEmpty);
+      expect(listCodec.decodeAll(<String>['1', '2', '3']), <int>[1, 2, 3]);
+
+      const ListParamCodec<String> stringListCodec =
+          ListParamCodec<String>(StringParamCodec());
+      expect(stringListCodec.decodeAll(<String>['a,b', 'c']), <String>['a,b', 'c']);
     });
 
     test('invalid raw values throw FormatException', () {
@@ -129,6 +134,16 @@ void main() {
           ],
         ),
         _spec(
+          '/labels',
+          params: <RouteParamSpec<dynamic>>[
+            RouteParamSpec<List<String>>(
+              name: 'label',
+              location: ParamLocation.query,
+              codec: ListParamCodec<String>(StringParamCodec()),
+            ),
+          ],
+        ),
+        _spec(
           '/page/:number',
           params: <RouteParamSpec<dynamic>>[
             RouteParamSpec<int>(
@@ -169,9 +184,13 @@ void main() {
       expect(list.spec.pattern, '/search');
     });
 
-    test('list query values join repeated keys', () {
+    test('repeated query keys decode each occurrence without comma ambiguity', () {
       final RouteMatched matched = registry.resolve('/tags?id=1&id=2') as RouteMatched;
       expect(matched.args.get<List<int>>('id'), <int>[1, 2]);
+
+      final RouteMatched commaValues =
+          registry.resolve('/labels?label=a,b&label=c') as RouteMatched;
+      expect(commaValues.args.get<List<String>>('label'), <String>['a,b', 'c']);
     });
 
     test('failure reasons: noMatch, missingParam, paramTypeMismatch', () {
@@ -252,8 +271,30 @@ void main() {
     test('unsupported links return null', () {
       expect(RouteLinkNormalizer.toRoutePath(''), isNull);
       expect(RouteLinkNormalizer.toRoutePath('https://evil.example.com/games/42'), isNull);
+      expect(RouteLinkNormalizer.toRoutePath('https://gxkgame.com.evil.com/games/42'), isNull);
+      expect(RouteLinkNormalizer.toRoutePath('https://evil.com/?next=https://gxkgame.com/games/42'), isNull);
       expect(RouteLinkNormalizer.toRoutePath('ftp://gxkgame.com/games/42'), isNull);
       expect(RouteLinkNormalizer.toRoutePath('games/42'), isNull);
+    });
+
+    test('untrusted custom-scheme host never matches a known route', () {
+      final String? path = RouteLinkNormalizer.toRoutePath('gxk://evil/games/42');
+      expect(path, '/evil/games/42');
+      // The extra host segment is preserved as an unmatched path segment so
+      // the registry rejects the link instead of routing to /games/:articleId.
+      expect(RouteUrlRegistry(<RouteUrlSpec>[
+        _spec(
+          '/games/:articleId',
+          params: <RouteParamSpec<dynamic>>[
+            RouteParamSpec<String>(
+              name: 'articleId',
+              location: ParamLocation.path,
+              codec: const StringParamCodec(),
+              isRequired: true,
+            ),
+          ],
+        ),
+      ]).resolve(path!), isA<RouteFailure>());
     });
   });
 }

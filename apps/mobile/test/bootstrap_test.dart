@@ -75,6 +75,11 @@ void main() {
     final Set<String> routePaths = _flattenRoutes(router.routes).keys.toSet();
     final Set<String> specPatterns = registry.specs.map((RouteUrlSpec spec) => spec.pattern).toSet();
     expect(specPatterns, routePaths);
+    expect(
+      registry.specs.map((RouteUrlSpec spec) => spec.metadata.moduleId).toSet(),
+      router.moduleIds.toSet(),
+      reason: 'every registered AppModule must contribute URL specs and vice versa',
+    );
 
     expect(getIt.isRegistered<ExternalRouter>(), isTrue);
     expect(getIt.isRegistered<DeepLinkLauncher>(), isTrue);

@@ -220,4 +220,48 @@ void main() {
     expect(result, isA<RouteOpened>());
     expect(gameNavigator.calls, <String>['detail:5']);
   });
+
+  test('CallbackRouteAuthGuard drives guards without business contract types', () async {
+    bool loggedIn = false;
+    bool admin = false;
+    String? redirectedTo;
+    final ExternalRouter callbackRouter = ExternalRouter(
+      registry: RouteUrlRegistry(<RouteUrlSpec>[
+        _spec(
+          pattern: '/me/favorites',
+          build: (RouteServiceLocator l) => (RouteArgs args) async {},
+          metadata: const RouteMetadata(moduleId: 'membership', requiresAuth: true),
+        ),
+        _spec(
+          pattern: '/admin',
+          build: (RouteServiceLocator l) => (RouteArgs args) async {},
+          metadata: const RouteMetadata(
+            moduleId: 'admin',
+            requiresAuth: true,
+            requiresAdmin: true,
+          ),
+        ),
+      ]),
+      locator: locator,
+      authGuard: CallbackRouteAuthGuard(
+        isLoggedIn: () => loggedIn,
+        isAdmin: () => admin,
+        redirectToLogin: ({String? returnTo}) async {
+          redirectedTo = returnTo;
+        },
+      ),
+    );
+
+    final RouteOpenResult loginRequired = await callbackRouter.open('/me/favorites');
+    expect(loginRequired, isA<RouteLoginRequired>());
+    expect(redirectedTo, '/me/favorites');
+
+    loggedIn = true;
+    final RouteOpenResult forbidden = await callbackRouter.open('/admin');
+    expect(forbidden, isA<RouteOpenFailed>());
+    expect((forbidden as RouteOpenFailed).reason, RouteFailureReason.forbidden);
+
+    admin = true;
+    expect(await callbackRouter.open('/admin'), isA<RouteOpened>());
+  });
 }

@@ -98,7 +98,7 @@ flowchart TB
         R1["GxkRouting.install"]
         R2["DeepLinkService"]
         R3["ExternalRouter"]
-        R4["SessionRouteAuthGuard"]
+        R4["CallbackRouteAuthGuard"]
         R5["GetItRouteServiceLocator"]
         R6["ExternalDeepLinkLauncher"]
         R1 --> R3
@@ -111,7 +111,7 @@ flowchart TB
 
     subgraph CT["契约层 packages/gxk_contracts"]
         direction TB
-        C1["routing/ 路由契约（纯 Dart）<br/>RouteUrlSpec · RouteMetadata · RouteUrlRegistry<br/>RouteParamSpec · ParamCodec · RouteArgs<br/>RouteLinkNormalizer · RouteResolution"]
+        C1["routing/ 路由契约（纯 Dart）<br/>RouteUrlSpec · RouteMetadata · RouteUrlRegistry<br/>RouteParamSpec · ParamCodec · RouteArgs<br/>RouteLinkNormalizer · RouteResolution<br/>RouteAuthGuard · SessionRouteAuthGuard"]
         C2["navigation/ 导航契约与 helper<br/>AppRoutePaths · *Navigator 接口<br/>resolveRouteByPath · pushRoutePath"]
         C3["module/ AppModule 接口"]
     end
@@ -196,7 +196,7 @@ flowchart BT
 
 核心事实：
 
-- **`gxk_routing` 不依赖任何业务模块**，只依赖 `gxk_contracts`。它能跳到「某个页面」完全是因为 `GxkRouting.install` 收到了应用层传入的 `Iterable<AppModule>`，从中取出每个模块贡献的 `routeSpecs`（依赖注入 + 运行时多态，而非编译期引用）。
+- **`gxk_routing` 不依赖任何业务模块**，只依赖 `gxk_contracts` 的路由契约与 `RouteAuthGuard` 抽象（源码不引用 `AuthRepository` / `AuthNavigator` 等业务类型）。它能跳到「某个页面」完全是因为 `GxkRouting.install` 收到了应用层传入的 `Iterable<AppModule>` 与 `RouteAuthGuard`，从中取出每个模块贡献的 `routeSpecs`（依赖注入 + 运行时多态，而非编译期引用）。
 - **`gxk_contracts` 不依赖 `gxk_routing`**。契约包不认识「外部路由器」，只定义数据结构与纯函数（注册表、归一化器、精确匹配 helper）。方向是 `gxk_routing → gxk_contracts`。
 - **模块之间零依赖**：8 个模块的 `pubspec.yaml` 中没有任何 `gxk_module_*` 相互引用；跨模块协作只经 `gxk_contracts` 的 `XxxNavigator` 接口，实现在各自模块，由 GetIt 装配。
 - **应用是唯一组合根**：只有 `apps/*/bootstrap/bootstrap.dart` 与 `di.dart` 知道「有哪些模块」；模块自己不知道应用是谁。
@@ -253,7 +253,7 @@ flowchart LR
 | 模块入口 | `AppModule` | `GxkModuleHome` 等 8 个 `@Singleton` | 应用只面向接口收集路由与 URL |
 | 模块跳转 | `XxxNavigator` | `XxxNavigatorImpl(@Singleton(as: ...))` | 模块互不 import |
 
-另外两个「测试用倒置」：`AppLinkSource`（`app_links` → 测试替身）、`RouteAuthGuard`（默认读 `AuthRepository`，测试可替换）。
+另外两个「测试用倒置」：`AppLinkSource`（`app_links` → 测试替身）、`RouteAuthGuard`（抽象与默认实现 `SessionRouteAuthGuard` 均在契约层；运行时只认这个抽象，组合根注入，测试可替换；`gxk_routing` 因而保持零业务契约类型依赖）。
 
 ---
 
@@ -263,13 +263,15 @@ flowchart LR
 
 | 文件 | 关键类型 | 职责 |
 |---|---|---|
-| `routing/param_codec.dart` | `ParamCodec<T>`、`StringParamCodec`、`IntParamCodec`、`BoolParamCodec`、`EnumParamCodec<T>`、`ListParamCodec<T>` | URL 原始字符串 ↔ 强类型值；非法输入必须抛 `FormatException` |
+| `routing/param_codec.dart` | `ParamCodec<T>`、`StringParamCodec`、`IntParamCodec`、`BoolParamCodec`、`EnumParamCodec<T>`、`ListParamCodec<T>` | URL 原始字符串 ↔ 强类型值；非法输入必须抛 `FormatException`；`decodeAll(Iterable<String>)` 支持重复 query key 逐项解码 |
 | `routing/route_param_spec.dart` | `ParamLocation(path/query)`、`RouteParamSpec<T>`、`RouteArgs` | 参数声明（位置、编解码、必填、默认值）与解码后的强类型参数包 |
 | `routing/route_metadata.dart` | `RouteMetadata` | 守卫与归属声明：`moduleId` / `requiresAuth` / `requiresAdmin` / `externalDeepLink` |
 | `routing/route_resolution.dart` | `RouteFailureReason`（7 值）、`RouteResolution` sealed（`RouteMatched` / `RouteFailure`） | 解析结果与失败原因枚举 |
 | `routing/route_url_spec.dart` | `RouteServiceLocator`、`RouteInvoker`、`RouteInvokerBuilder`、`RouteUrlSpec`、`RouteContributor` | 单条 URL 契约 + 构造期校验 + `buildUrl` 反向渲染 |
 | `routing/route_url_registry.dart` | `RouteUrlRegistry` | 排序 + 匹配 + 解码 + 失败收敛的纯函数注册表 |
-| `routing/route_link_normalizer.dart` | `RouteLinkNormalizer` | 三种链接形态 → 应用内路径 |
+| `routing/route_link_normalizer.dart` | `RouteLinkNormalizer` | 三种链接形态 → 应用内路径；站点 host 白名单 + scheme 白名单 |
+| `routing/route_auth_guard.dart` | `RouteAuthGuard` | 守卫抽象（`isLoggedIn` / `isAdmin` / `redirectToLogin`） |
+| `routing/session_route_auth_guard.dart` | `SessionRouteAuthGuard` | 基于 `RouteServiceLocator` 的会话守卫默认实现（惰性解析 `AuthRepository` / `AuthNavigator`） |
 | `navigation/app_route_paths.dart` | `AppRoutePaths` | 全应用唯一规范路径常量表 + 拼接 helper |
 | `navigation/app_navigators.dart` | 8 个 `XxxNavigator` 接口 | 跨模块导航契约（方法签名即能力清单） |
 | `navigation/route_path_resolver.dart` | `resolveRouteByPath`、`pushRoutePath` | 按规范路径精确解析并 push/replace |
@@ -365,11 +367,11 @@ classDiagram
 ```mermaid
 flowchart LR
     A["URL 片段<br/>articleId=42 或 keyword=%E6%82%9F%E7%A9%BA"] --> B["Uri.pathSegments / queryParametersAll<br/>（已 percent-decode）"]
-    B --> C{"重复 query key?"}
-    C -- 是 --> D["以逗号合并<br/>a,b,c"]
-    C -- 否 --> E["原始字符串 raw"]
-    D --> E
-    E --> F["RouteParamSpec.decode(raw)<br/>→ ParamCodec.decode"]
+    B --> C{"query key 取值"}
+    C -- "重复出现" --> D["非空值列表<br/>['a,b', 'c']"]
+    C -- "单次出现" --> E["单值列表 [raw]"]
+    D --> F["RouteParamSpec.decodeAll(values)<br/>→ ParamCodec.decodeAll"]
+    E --> F
     F --> G{"成功?"}
     G -- 是 --> H["写入 Map 值：<br/>String / int / bool / Enum / List"]
     G -- "FormatException" --> I["RouteFailure(paramTypeMismatch,<br/>'name: message')"]
@@ -390,6 +392,7 @@ flowchart LR
 | `RouteArgs.get<T>` 名不存在 | 抛 `StateError` | 属编码错误，测试期暴露 |
 | `RouteArgs.get<T>` 类型不符 | 抛 `StateError` | 同上 |
 | 查询串带未声明的 key（如 `?fromSearch=true`） | 忽略，不报错 | 兼容外部分享链接附带来源标记 |
+| 重复 query key（如 `?id=1&id=2`） | `decodeAll(nonEmpty)` 把 `List<String>` 逐项交给 codec | `ListParamCodec` 逐项解码，含分隔符的值（如 `label=a,b&label=c` → `['a,b','c']`）不会被误拆；非列表 codec 继承默认 `join(',')` 行为 |
 | `buildUrl(args)` 缺少 path 参数值 | 抛 `StateError('Missing value for path parameter ...')` | 反向渲染期暴露 |
 
 `buildUrl` 的用途：往返测试（`resolve(buildUrl(args)) == args`）以及将来分享链接生成。它只渲染 path 段（每段 `Uri.encodeComponent`）与 `ParamLocation.query` 的参数，query 值为 `null` 时跳过。
@@ -479,7 +482,8 @@ flowchart TD
 | `gxk://`（host 空 path `/`） | `/` | 落到首页 |
 | `https://gxkgame.com/games/42` | `/games/42` | 仅 `gxkgame.com` / `www.gxkgame.com` |
 | `http://...` 同域 | 同上 | http/https 均接受 |
-| `https://evil.com/games/42`、`mailto:`、`tel:`、空串、`gxk:games/42`（缺 `//`） | `null` | 交由上层报 `noMatch`（`ExternalRouter` 为 `unsupported link shape`） |
+| `https://evil.com/games/42`、`https://gxkgame.com.evil.com/games/42`、`mailto:`、`tel:`、空串、`gxk:games/42`（缺 `//`） | `null` | host 白名单精确匹配，防仿冒域名与开放重定向；交由上层报 `noMatch`（`ExternalRouter` 为 `unsupported link shape`） |
+| `gxk://evil/games/42` | `/evil/games/42` | 自定义 scheme 的 host 被并入第一路径段，保留为不可匹配路径；`RouteUrlRegistry` 报 `noMatch`，不会落到 `/games/:articleId` |
 | 路径含中文或 `%E5%8A%A0` | 逐段 `Uri.encodeComponent` 后重组 | 保证 `&`、`/` 等不会破坏 path 段边界；query 原样保留 |
 | 末尾 `/` | `Uri.pathSegments` 不含空段，尾斜杠被折叠 | `/games/` → `/games` |
 
@@ -521,16 +525,17 @@ Future<void> pushRoutePath(StackRouter router, String path, {bool replace = fals
 
 | 组件 | 文件 | 依赖 | 职责 |
 |---|---|---|---|
-| `GxkRouting.install` | `src/gxk_routing.dart` | GetIt、契约 | 聚合 `routeSpecs` → 构造并注册运行期单例 |
+| `GxkRouting.install` | `src/gxk_routing.dart` | GetIt、契约、外部注入的 `RouteAuthGuard` | 聚合 `routeSpecs` → 构造并注册运行期单例 |
 | `ExternalRouter` | `src/external_router.dart` | 注册表、`RouteServiceLocator`、`RouteAuthGuard` | 归一化 → 解析 → 守卫 → 生成并调用 invoker；返回 sealed 结果 |
 | `RouteOpenResult` 族 | 同上 | — | `RouteOpened` / `RouteLoginRequired(returnTo)` / `RouteOpenFailed(reason, detail)` |
 | `DeepLinkLauncher` / `ExternalDeepLinkLauncher` | 同上 | `ExternalRouter` | 全局主动入口接口 + 默认实现 |
-| `RouteAuthGuard` / `SessionRouteAuthGuard` | `src/route_auth_guard.dart` | `RouteServiceLocator` | `isLoggedIn` / `isAdmin` / `redirectToLogin` |
+| `RouteAuthGuard` | `gxk_contracts/src/routing/route_auth_guard.dart` | — | `isLoggedIn` / `isAdmin` / `redirectToLogin` 守卫抽象 |
+| `CallbackRouteAuthGuard` | `src/route_auth_guard.dart` | `RouteAuthGuard` | 回调式守卫，供组合根把应用会话能力注入运行时 |
 | `AppLinkSource` / `AppLinksSource` | `src/deep_link_service.dart` | `app_links` | OS 链接来源抽象 + 默认适配 |
 | `DeepLinkService` | 同上 | `AppLinkSource`、`DeepLinkLauncher` | 订阅/冷启动读取/去重/异常隔离/释放 |
 | `GetItRouteServiceLocator` | `src/get_it_route_service_locator.dart` | GetIt | 把容器适配成 `RouteServiceLocator` |
 
-包外依赖仅：`gxk_contracts`、`get_it`、`app_links`、`flutter/foundation`（只用于 `debugPrint`）。`DeepLinkService` 本身不 import Flutter，可纯 Dart 测试。
+包外依赖仅：`gxk_contracts`、`get_it`、`app_links`、`flutter/foundation`（只用于 `debugPrint`）。`gxk_routing` 源码**不引用任何业务契约类型**（`AuthRepository` / `AuthNavigator` 等只出现在 `gxk_contracts` 的默认守卫实现和两端组合根）；`DeepLinkService` 本身不 import Flutter，可纯 Dart 测试。
 
 ### 5.2 `ExternalRouter.open` 决策流程
 
@@ -596,7 +601,7 @@ classDiagram
 
 ### 5.4 守卫与循环依赖的规避
 
-`SessionRouteAuthGuard` 只持有 `RouteServiceLocator`，每次访问时惰性解析：
+`SessionRouteAuthGuard` 定义在契约层，只持有 `RouteServiceLocator`，每次访问时惰性解析；两端组合根把它作为 `RouteAuthGuard` 注入 `GxkRouting.install`：
 
 ```dart
 AuthRepository? get _auth =>
@@ -665,7 +670,19 @@ sequenceDiagram
 ### 5.6 `GxkRouting.install` 装配清单
 
 ```dart
-static RouteUrlRegistry install({required GetIt getIt, required Iterable<AppModule> modules}) {
+// 应用组合根（apps/*/lib/bootstrap/bootstrap.dart）
+GxkRouting.install(
+  getIt: getIt,
+  modules: _registeredModules(),
+  authGuard: SessionRouteAuthGuard(GetItRouteServiceLocator(getIt)),
+);
+
+// gxk_routing 内部
+static RouteUrlRegistry install({
+  required GetIt getIt,
+  required Iterable<AppModule> modules,
+  required RouteAuthGuard authGuard,
+}) {
   final RouteUrlRegistry registry = RouteUrlRegistry(<RouteUrlSpec>[
     for (final AppModule module in modules) ...module.routeContributor.routeSpecs,
   ]);
@@ -673,7 +690,7 @@ static RouteUrlRegistry install({required GetIt getIt, required Iterable<AppModu
   final ExternalRouter externalRouter = ExternalRouter(
     registry: registry,
     locator: locator,
-    authGuard: SessionRouteAuthGuard(locator),
+    authGuard: authGuard,
     onFailure: (RouteOpenFailed failure) => debugPrint(...),
   );
   final ExternalDeepLinkLauncher launcher = ExternalDeepLinkLauncher(externalRouter);
@@ -1262,11 +1279,11 @@ sequenceDiagram
 
 | 测试目标 | 覆盖的路由原理 |
 |---|---|
-| `gxk_contracts/test/routing/route_contracts_test.dart`（14 例） | codec 往返与非法值、`RouteArgs` 类型检查、静态段优先于 `:param`、query 默认值/可选值/重复 key 合并、三类失败原因、根路径/尾斜杠/百分号编码、`buildUrl` 往返、spec 构造期校验、normalizer 四种形态与拒绝 |
-| `gxk_routing/test/external_router_test.dart`（8 例） | 路径打开并传强类型参数、外部 scheme/site 链接归一化后解析、未知路径/不支持链接 `noMatch`、未登录重定向并返回 `RouteLoginRequired`、已登录打开但非管理员 `forbidden`、`externalDeepLink:false` 的外部/内部差异、invoker 抛错 → `targetUnavailable`、`DeepLinkLauncher` 委托 |
+| `gxk_contracts/test/routing/route_contracts_test.dart`（15 例） | codec 往返与非法值、`decodeAll` 逐项解码（含值内逗号）、`RouteArgs` 类型检查、静态段优先于 `:param`、query 默认值/可选值/重复 key 无歧义解码、三类失败原因、根路径/尾斜杠/百分号编码、`buildUrl` 往返、spec 构造期校验、normalizer 四种形态、仿冒域名与不可信 scheme host 拒绝 |
+| `gxk_routing/test/external_router_test.dart`（9 例） | 路径打开并传强类型参数、外部 scheme/site 链接归一化后解析、未知路径/不支持链接 `noMatch`、未登录重定向并返回 `RouteLoginRequired`、已登录打开但非管理员 `forbidden`、`externalDeepLink:false` 的外部/内部差异、invoker 抛错 → `targetUnavailable`、`DeepLinkLauncher` 委托、`CallbackRouteAuthGuard` 回调驱动守卫 |
 | `gxk_routing/test/deep_link_service_test.dart`（4 例） | 冷启动链接 + 实时链接各自只处理一次、`start` 幂等与 `dispose` 停止监听、`getInitialLink` 抛错回退 `getLatestLink`、launcher 异常经 `onError` 上报且流不中断 |
-| `apps/mobile/test/bootstrap_test.dart`（3 例） | 7 模块装配无 admin、32 条 spec == 展平路由路径集合、所有 invoker 可解析、`/games/42`、`/discover/topics/d%E5%8A%A0%E5%AF%86`、`/search?keyword=...` 解码、逐路径精确反查（`/login`→`LoginRoute`、`/me/favorites`→`FavoritesRoute`、`/games/hot`→`HotRankRoute`、`/games/42`→`GameDetailRoute`、不存在→`null`） |
-| `apps/desktop/test/bootstrap_test.dart`（3 例） | 8 模块装配含 admin、50 条 spec == 50 条路由、同上精确反查 |
+| `apps/mobile/test/bootstrap_test.dart`（3 例） | 7 模块装配无 admin、32 条 spec == 展平路由路径集合、`moduleId` 集合 == `router.moduleIds`、所有 invoker 可解析（各 contributor 在 `buildInvoker` 中**立即**解析 Navigator，故此断言同时覆盖 DI 微包注册完整性）、`/games/42`、`/discover/topics/d%E5%8A%A0%E5%AF%86`、`/search?keyword=...` 解码、逐路径精确反查（`/login`→`LoginRoute`、`/me/favorites`→`FavoritesRoute`、`/games/hot`→`HotRankRoute`、`/games/42`→`GameDetailRoute`、不存在→`null`） |
+| `apps/desktop/test/bootstrap_test.dart`（3 例） | 8 模块装配含 admin、50 条 spec == 50 条路由、`moduleId` 集合 == `router.moduleIds`、同上 invoker 与精确反查 |
 | `apps/mobile/test/mobile_shell_test.dart`（5 例） | 5 Tab 规范且无 admin；点 Tab 切换不改变 `router.stack` 长度；4 个二级路径 push 后 `NavigationBar` 消失、pop 恢复；二级页返回保留原 Tab；`pushPath('/me')` 与二级页上 `pushPath('/community')` 不叠第二个 Shell（`router.stack` 长度 1） |
 | `apps/desktop/test/desktop_shell_test.dart`（6 例） | 6 个一级导航项；rail 选中态随路径前缀变化；admin 项仅管理员可见；账号菜单登录/登出 |
 | 8 模块 `*_navigator_impl_test.dart` | Navigator 契约实现调用到正确的路由/路径（模块自身视角） |
@@ -1306,7 +1323,7 @@ flutter analyze   # 在根目录
 
 ### 11.3 新增一个 URL 查询参数
 
-1. 在 `RouteUrlSpec.params` 加 `RouteParamSpec<T>(name:, location: ParamLocation.query, codec:, isRequired?, defaultValue?)`。
+1. 在 `RouteUrlSpec.params` 加 `RouteParamSpec<T>(name:, location: ParamLocation.query, codec:, isRequired?, defaultValue?)`；若值可能含 `,` 且允许多值，使用 `ListParamCodec` 并依赖 `decodeAll` 逐项解码。
 2. `buildInvoker` 内用 `args.get<T>('name')`（必填/有默认值）或 `args.getOrNull<T>('name')`（可选）。
 3. 对应 `Navigator` 方法与页面构造参数同步透传；`buildUrl` 会自动包含该 query。
 4. 契约测试补解码/失败用例；引导测试的 `buildInvoker` 解析循环会自动覆盖新 spec。
@@ -1317,7 +1334,7 @@ flutter analyze   # 在根目录
 
 ### 11.5 新增守卫类型
 
-在 `RouteMetadata` 增字段 → `ExternalRouter.open` 中按顺序插入判定并返回新的 `RouteOpenFailed(reason)` 或结果类 → `RouteFailureReason` 增枚举值 → 补 `external_router_test` 分支。不要在 `RouteInvoker` 或页面里做外部入口守卫。
+在 `RouteMetadata` 增字段 → `ExternalRouter.open` 中按顺序插入判定并返回新的 `RouteOpenFailed(reason)` 或结果类 → `RouteFailureReason` 增枚举值 → 补 `external_router_test` 分支。若需要新的会话信号，在 `RouteAuthGuard` 抽象加成员并同步 `SessionRouteAuthGuard` 与 `CallbackRouteAuthGuard`；不要在 `gxk_routing` 中直接引用业务 Repository/Navigator 类型，也不要在 `RouteInvoker` 或页面里做外部入口守卫。
 
 ---
 
@@ -1330,11 +1347,24 @@ flutter analyze   # 在根目录
 | 3 | `DeepLinkService` 进程内同 URL 只处理一次 | 用户重复点击同一链接不会二次跳转 | 改为带时间窗（如 2s）的去重或「相同 URL 但当前栈不在目标页时允许」策略 |
 | 4 | 桌面外壳 `_openPath` 自行 `matcher.match` | 与 `pushRoutePath` 两处逻辑，未来若改匹配策略需改两处 | 统一改为 `pushRoutePath(context.router, path)`（`onFailure` 忽略可通过 try/catch 或新增参数） |
 | 5 | 移动端 Tab 根以 `source.page` 重建 `AutoRoute` | Tab 根将来带构造参数会丢失 | 保留源 `AutoRoute` 仅重写 `path`/`initial`（需确认 auto_route 11 `AutoRoute` 是否提供 `copyWith` 等价能力，否则用 `RouteData` 包装） |
-| 6 | `di.dart` 的 `ExternalModule` 列表与 `_registeredModules()` 是两份手写清单 | 新增模块可能只改了一处（测试能兜住路由/URL，但不校验 DI 顺序） | 生成期模块清单（codegen 汇总 `MicroPackageModule`）或把模块列表收敛为一个常量源 |
+| 6 | `di.dart` 的 `ExternalModule` 列表与 `_registeredModules()` 是两份手写清单 | 新增模块可能只改了一处；但 `_registeredModules()` 通过 `GetIt.I<GxkModuleX>()` 取模块、且所有 `buildInvoker` 在构建期即解析 Navigator，漏注册 DI 微包会让 `bootstrap()` 直接抛错，双端引导测试可兜住 | 生成期模块清单（codegen 汇总 `MicroPackageModule`）或把模块列表收敛为一个常量源 |
 | 7 | `GxkModuleX` 与多数 Navigator/Repository 为 `@Singleton` 急切注册 | 启动时构造全部 Repository/DB | 评估 `@LazySingleton` 或 `@Injectable` 按需解析（需同步调整 `_registeredModules()` 取模块的时机） |
 | 8 | 外部入口 `requiresAuth` 仅对外部 URL 生效 | 应用内 `pushRoutePath('/me/favorites')` 未登录也可推入页面（由页面自行处理） | 若需统一，给 `pushRoutePath` 增加可选守卫或把个人页改为页面级重定向 |
 | 9 | `memberRoutePaths.meOrders` 等少量模块私有路径未提升到 `AppRoutePaths` | 跨模块若需引用需 import 模块（违反规则） | 出现第二个消费者时提升到 `AppRoutePaths` |
 | 10 | 发布侧：Windows 注册表、Linux `.desktop`、HTTPS App Links 服务端文件不在仓库内 | 安装后 `gxk://` 才能生效；`https://` 链接无法唤起 | 打包脚本/安装器补齐（见 `05` §6 与 §9） |
+| 11 | 冷启动 OS 深链的**完全杀进程**实机验证尚未留档 | 单测无法复现 OS 投递与 Navigator 挂载的真实时序；`deepLinkBuilder` 与 `postFrame → DeepLinkService.start()` 已实现但缺少冷启动证据 | 按 §11.6 清单在 Android / iOS / macOS 实机逐项执行并记录结果 |
+
+### 11.6 冷启动 Deep Link 实机验证清单（待补记录）
+
+代码侧时序已实现：两端 `MaterialApp.router.config(deepLinkBuilder: ...)` 均返回 `DeepLink.defaultPath` 忽略 OS 链接，`main.dart` 在 `WidgetsBinding.instance.addPostFrameCallback` 中启动 `DeepLinkService`，由 `getInitialLink()` 补读冷启动 URI 并去重分发。仍需在**完全杀进程**状态逐项实机验证：
+
+1. Android：`adb shell am force-stop <package>` 后执行 `adb shell am start -a android.intent.action.VIEW -d "gxk://games/93ouaatos4c0?fromSearch=true"`，观察是否先经过首页再进入详情、无白屏、无 `[gxk_routing] noMatch` 日志。
+2. 未登录冷启动受保护深链（如 `gxk://me/favorites`）：确认进入全屏登录页且无底栏，登录后可回到目标（当前 `returnTo` 尚未消费，见 §12 #1）。
+3. iOS：`xcrun simctl openurl booted "gxk://games/93ouaatos4c0?fromSearch=true"`（或真机 `simctl`/Universal Link）重复上述两组。
+4. macOS：`open "gxk://games/93ouaatos4c0?fromSearch=true"` 复测冷启动（§5 已有热态/macOS 实机验证记录，冷启动结果待补）。
+5. 连续两次投递同一链接，确认 `DeepLinkService` 去重不产生重复栈帧；杀进程后再次投递同一链接，确认 `_handled` 已随进程重置。
+
+> 当前状态：第 1–5 项**未在本轮执行**（无线 Android 调试端口 `192.168.1.10:43431` 不可达），仅作为下一轮平台实机验证清单，不虚构通过结论。
 
 ---
 
@@ -1363,7 +1393,9 @@ flutter analyze   # 在根目录
 | `packages/gxk_contracts/lib/src/module/app_module.dart` | `AppModule` |
 | `packages/gxk_routing/lib/src/gxk_routing.dart` | `GxkRouting.install` |
 | `packages/gxk_routing/lib/src/external_router.dart` | `ExternalRouter` / `RouteOpenResult` / `DeepLinkLauncher` |
-| `packages/gxk_routing/lib/src/route_auth_guard.dart` | `RouteAuthGuard` / `SessionRouteAuthGuard` |
+| `packages/gxk_contracts/lib/src/routing/route_auth_guard.dart` | `RouteAuthGuard` 守卫抽象 |
+| `packages/gxk_contracts/lib/src/routing/session_route_auth_guard.dart` | `SessionRouteAuthGuard` 会话守卫默认实现 |
+| `packages/gxk_routing/lib/src/route_auth_guard.dart` | `CallbackRouteAuthGuard` 回调守卫 |
 | `packages/gxk_routing/lib/src/deep_link_service.dart` | `DeepLinkService` / `AppLinkSource` |
 | `packages/gxk_routing/lib/src/get_it_route_service_locator.dart` | GetIt 适配 |
 | `packages/modules/gxk_module_*/lib/src/router/*_module_router.dart` | 各模块路由表（8 个，共 50 条 `AutoRoute`） |

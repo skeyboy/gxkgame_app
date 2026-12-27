@@ -3,7 +3,7 @@
 > 对象：`gxkgame_app`（gxkgame.com 非官方多端客户端，Flutter pub workspace）。
 > 内容：从系统上下文、包拓扑、依赖规则、四层架构，到 DI 组合根、启动时序、网络/存储/状态/路由/本地化、代码生成与测试门禁的**完整工程化架构说明**；每条设计给出「原理 — 结构 — 约束 — 验证」。
 > 路由专题的逐文件、逐条 URL 映射见 [`07-routing-architecture.md`](07-routing-architecture.md)；本文 §9 给出其架构摘要与核心图。
-> 基线：`main @ a59f85b`，17 个 workspace 成员，15 个测试目标 183 个用例全绿，`flutter analyze` 零问题。
+> 基线：当前 `main`，17 个 workspace 成员，15 个测试目标 185 个用例全绿，`flutter analyze` 零问题。
 
 ---
 
@@ -128,7 +128,7 @@ flowchart TB
 |---|---|---|---|---|
 | 1 | `packages/gxk_core` | 共享内核（纯 Dart） | 否 | `FieldCipher`/`FieldCryptoSpec`、`AuthTokenStore` 抽象、`AppFailure`、`PagedResult`、日期解析、`GxkCoreModule` |
 | 2 | `packages/gxk_contracts` | 契约包 | 是（freezed/auto_route 类型） | 领域模型（freezed）、Repository 接口、8 个 Navigator 接口、`AppRoutePaths`、路由契约（`routing/` 纯 Dart 值语义）、`AppModule` |
-| 3 | `packages/gxk_routing` | 路由运行时 | 是（`flutter/foundation`） | `ExternalRouter`、`DeepLinkService`、`RouteAuthGuard`、`GxkRouting.install` |
+| 3 | `packages/gxk_routing` | 路由运行时 | 是（`flutter/foundation`） | `ExternalRouter`、`DeepLinkService`、`CallbackRouteAuthGuard`、`GxkRouting.install` |
 | 4 | `packages/gxk_network` | 网络层（纯 Dart） | 否 | `Dio` 装配、认证/解密/错误三拦截器、9 个 Retrofit API、DTO |
 | 5 | `packages/gxk_database` | 本地库 | 是 | drift 数据库、7 张表、5 个 DAO、`GxkDatabaseModule` |
 | 6 | `packages/gxk_ui` | UI 基础 | 是 | `GxkTheme`、通用组件（`GameCard`、`SectionHeader`、`StatChip`、状态视图）、`flutter_gen` 资源 |
@@ -226,7 +226,7 @@ flowchart BT
 
 - `gxk_core`、`gxk_network` 的 `pubspec.yaml` **不声明 Flutter**（纯 Dart，可用 `dart test` 级别运行）。
 - `gxk_database` 依赖 `drift / drift_flutter / sqlite3 / sqlite3_flutter_libs / path_provider / get_it / injectable / flutter`；不依赖 `gxk_contracts`（只存缓存记录，不认识领域模型——映射在各模块 `data/*_mapper.dart` 完成）。
-- `gxk_routing` 只依赖 `gxk_contracts`、`get_it`、`app_links`、`flutter`；**不依赖任何 `gxk_module_*`**。
+- `gxk_routing` 只依赖 `gxk_contracts`、`get_it`、`app_links`、`flutter`；**不依赖任何 `gxk_module_*`，源码也不引用任何业务契约类型**（`AuthRepository`、`AuthNavigator` 只出现在契约层的默认守卫实现与两端组合根）。
 - 8 个模块的 `pubspec.yaml` 中没有任何 `gxk_module_*` 互相引用；`gxk_module_auth` 额外依赖 `gxk_network`、`flutter_secure_storage`、`freezed_annotation`；`gxk_module_membership` 额外依赖 `gxk_network`、`gxk_database`、`freezed_annotation`。
 - `apps/mobile` 的依赖清单里**没有** `gxk_module_admin`；`apps/desktop` 有。裁剪在「依赖 + DI 注册 + 路由合并」三处同时成立。
 - `gxk_routing` 被两端应用依赖（`main.dart` 用 `DeepLinkService`、`bootstrap.dart` 用 `GxkRouting`），不被任何模块依赖。
@@ -236,7 +236,7 @@ flowchart BT
 | 规则 | 允许 | 禁止 | 当前由什么保证 |
 |---|---|---|---|
 | R1 模块隔离 | 模块依赖 `gxk_contracts` 接口 | 模块 A `import 'package:gxk_module_B/...'` | `pubspec` 人工评审 + 模块测试独立运行（若引用即编译失败） |
-| R2 运行时隔离 | `gxk_routing` 依赖契约与定位抽象 | `import 'package:gxk_module_auth/...'` 等 | 包依赖本身不允许（pubspec 无声明）；守卫通过 `isRegistered<AuthRepository>()` |
+| R2 运行时隔离 | `gxk_routing` 依赖契约与定位抽象 | `import 'package:gxk_module_auth/...'` 等 | 包依赖本身不允许（pubspec 无声明）；守卫通过组合根注入的 `RouteAuthGuard` 抽象，默认实现 `SessionRouteAuthGuard` 在 `gxk_contracts` |
 | R3 契约纯净 | `gxk_contracts/lib/src/routing/**` 只做相对 import | 在 `routing/` 内 import Flutter / GetIt / auto_route | 代码评审；`route_contracts_test` 纯 Dart 运行（`packages/gxk_contracts` 测试无需 WidgetsBinding） |
 | R4 页面不认识外壳 | 页面 `context.router.push` 到本模块或 `pushRoutePath` | 页面里判断平台、拼装 Shell、直接改 `stack` | 外壳测试 + 评审 |
 | R5 跨模块跳转走 Navigator | 注入 `XxxNavigator` 或 `pushRoutePath(router, AppRoutePaths.x)` | 跨模块 `push(OtherModuleRoute(...))` | 模块间无编译依赖，写不出来 |
@@ -248,7 +248,7 @@ flowchart BT
 | # | 抽象（契约包/核心包） | 实现（由谁提供） | 调用方 | 测试替身方式 |
 |---|---|---|---|---|
 | D1 | `RouteServiceLocator`（`get<T>` / `isRegistered<T>`） | `GetItRouteServiceLocator`（`gxk_routing`） | 路由 invoker 闭包 | 实现该接口的内存 Map 即可（`external_router_test` 即如此） |
-| D2 | `RouteAuthGuard` | `SessionRouteAuthGuard`（读 `AuthRepository`） | `ExternalRouter` | 测试直接实现接口或传内存替身 |
+| D2 | `RouteAuthGuard`（`gxk_contracts`） | `SessionRouteAuthGuard`（契约层，读 `AuthRepository`）；`CallbackRouteAuthGuard`（运行时，供组合根注入） | `ExternalRouter` | 测试实现接口或传 `CallbackRouteAuthGuard` |
 | D3 | `AppLinkSource` | `AppLinksSource`（`app_links`） | `DeepLinkService` | `FakeAppLinkSource` 用 `StreamController` 驱动 |
 | D4 | `AuthTokenStore` / `XxxRepository` / `XxxNavigator` / `AppModule` | 模块内 `@Singleton(as: ...)` 实现类 | 网络拦截器、页面 Provider、运行时、应用 | GetIt 注册替身或 `ProviderScope.overrides` |
 
@@ -393,7 +393,7 @@ flowchart LR
 
 ### 5.6 `gxk_routing`（摘要）
 
-详见 `07`。架构要点：`GxkRouting.install(getIt, modules)` 聚合模块 `routeSpecs` 成 `RouteUrlRegistry` → `ExternalRouter`（归一化 → 解析 → 守卫 → invoker）→ `DeepLinkLauncher` → `DeepLinkService`；包内不 import 任何业务模块；守卫策略由 `RouteMetadata` 声明（详见 §9）。
+详见 `07`。架构要点：`GxkRouting.install(getIt, modules, authGuard)` 聚合模块 `routeSpecs` 成 `RouteUrlRegistry` → `ExternalRouter`（归一化 → 解析 → 守卫 → invoker）→ `DeepLinkLauncher` → `DeepLinkService`；包内不 import 任何业务模块与业务契约类型，守卫抽象与会话默认实现在 `gxk_contracts`，由组合根注入；守卫策略由 `RouteMetadata` 声明（详见 §9）。
 
 ---
 
@@ -872,14 +872,14 @@ flowchart LR
 
 ## 12. 测试与质量工程
 
-### 12.1 测试目标清单（15 个目标，183 个用例，全绿）
+### 12.1 测试目标清单（15 个目标，185 个用例，全绿）
 
 | 目标 | 文件数 | 用例数 | 层次与重点 |
 |---|---|---|---|
 | `packages/gxk_core` | 1 | 6 | 加密/解密向量、空串填充、`deepDecrypt`、令牌/失败模型 |
-| `packages/gxk_contracts` | 1 | 14 | 路由契约（codec、`RouteArgs`、注册表特异性/失败分支/往返、`buildUrl`、spec 校验、normalizer） |
+| `packages/gxk_contracts` | 1 | 15 | 路由契约（codec / `decodeAll`、`RouteArgs`、注册表特异性/失败分支/往返、`buildUrl`、spec 校验、normalizer 白名单） |
 | `packages/gxk_network` | 1 | 4 | 拦截器与 `guardGxkApi` 错误映射 |
-| `packages/gxk_routing` | 2 | 12 | `ExternalRouter` 8 分支、`DeepLinkService` 4 分支 |
+| `packages/gxk_routing` | 2 | 13 | `ExternalRouter` 9 分支（含 `CallbackRouteAuthGuard`）、`DeepLinkService` 4 分支 |
 | `packages/gxk_database` | 1 | 2 | drift 表/DAO 基本读写 |
 | `packages/modules/gxk_module_home` | 2 | 6 | 首页 Provider/导航 |
 | `packages/modules/gxk_module_game` | 4 | 13 | 仓库映射与缓存回退、详情 HTML 解析、导航器 |
@@ -891,7 +891,7 @@ flowchart LR
 | `packages/modules/gxk_module_admin` | 3 | 21 | 后台控制台服务/映射/页面/导航（桌面能力） |
 | `apps/desktop` | 2 | 9 | 引导装配一致性 + 3 反查；DesktopShell 6 用例 |
 | `apps/mobile` | 2 | 8 | 引导装配一致性 + 3 反查；MobileShell 5 用例 |
-| **合计** | **42** | **183** | — |
+| **合计** | **42** | **185** | — |
 
 ### 12.2 测试金字塔与替身策略
 
@@ -915,7 +915,7 @@ flowchart TB
 | 门禁 | 命令/方式 | 通过标准 |
 |---|---|---|
 | 静态分析 | 根目录 `flutter analyze` | `No issues found`（生成物已排除） |
-| 全量测试 | 15 个目标逐个 `flutter test`（根目录不含测试包） | 183 passed |
+| 全量测试 | 15 个目标逐个 `flutter test`（根目录不含测试包） | 185 passed |
 | 构建冒烟 | `cd apps/desktop && flutter build macos --debug`；`cd apps/mobile && flutter build apk --debug` | 成功产物 |
 | 实机冒烟 | macOS `open gxk://games/...`；Android 真机 `adb install -r` 后逐项验收 | 深链进详情、Tab 切换、二级页全屏遮底栏、未登录全屏登录、注册/找回入口可达 |
 | 提交卫生 | 每阶段独立 commit；`git status` 干净；推远端 | 提交历史可回溯（当前 40+ 提交） |
@@ -954,7 +954,7 @@ flowchart TB
 | 质量属性 | 设计支撑 | 现状评价 | 代价/权衡 |
 |---|---|---|---|
 | **可修改性** | 契约包分层、UI/状态/数据分离、特性模块自治 | 高：新增页面只动 1 个模块（+ 路径常量），新增模块加 1 包 + 2 处清单 | 改跨模块接口要动契约包，全量重生成 |
-| **可测试性** | 4 处 DIP、构造注入、`AppLinkSource`/`RouteAuthGuard` 可替身、纯函数注册表 | 高：183 用例不依赖真实网络；`gxk_core`/`gxk_network`/契约可纯 Dart 测 | `bootstrap` 测试需 mock PathProvider、重入要 `reset()` |
+| **可测试性** | 4 处 DIP、构造注入、`AppLinkSource`/`RouteAuthGuard` 可替身、纯函数注册表 | 高：185 用例不依赖真实网络；`gxk_core`/`gxk_network`/契约可纯 Dart 测 | `bootstrap` 测试需 mock PathProvider、重入要 `reset()` |
 | **可裁剪/可移植性** | 平台差异只在应用层；mobile 不依赖 admin；五平台深链 | 中高：admin 裁剪三处一致（依赖/DI/路由） | Tab 根在移动端有「无可构造参数」的隐含前提 |
 | **可观测/可诊断** | 路由失败 `onFailure` 统一 `debugPrint`、`RouteOpenResult` 带 `reason/detail`、`AppFailure` 带类型 | 中：暂无结构化日志/埋点接入点 | 失败原因需调用方自行上报 |
 | **性能** | `@lazySingleton` 延迟构造 API/DAO/Dio；页面状态 `autoDispose`；drift 单实例 | 中：`GxkModuleX` 与仓库急切单例在启动期构造全部依赖 | 冷启动成本随模块增长；见 §15-5 |
@@ -973,7 +973,7 @@ flowchart TB
 | 3 | `DeepLinkService` 去重无时间窗 | 重复点同一链接不再响应 | 改带窗口去重或按「当前栈是否已在目标」判断；改动局限于 `_handled` |
 | 4 | 桌面壳 `_openPath` 自行 `matcher.match` | 与 `pushRoutePath` 两处匹配逻辑 | 统一为 `pushRoutePath`（加可选 `onFailure`/忽略开关） |
 | 5 | `GxkModuleX`/仓库/导航器 `@Singleton` 急切注册 | 启动期构造全部对象（Repository、HTTP 客户端、DAO、TokenStore） | 压测冷启动后评估 `@LazySingleton`；需同步调整 `_registeredModules()`（从 GetIt 取模块）与路由表构建时机（首次访问仍晚于 DI） |
-| 6 | DI 微包清单与路由模块清单两份手写 | 新增模块漏改一处（测试可兜住路由/URL 侧） | 生成期模块清单或校验脚本；短期在 PR 模板加入「新增模块 checklist」 |
+| 6 | DI 微包清单与路由模块清单两份手写 | 新增模块漏改一处；但 `_registeredModules()` 从 GetIt 取模块、且 `buildInvoker` 在构建期即解析 Navigator，双端引导测试能兜住漏注册 | 生成期模块清单或校验脚本；短期在 PR 模板加入「新增模块 checklist」 |
 | 7 | Tab 根以 `source.page` 重建 `AutoRoute` | 若 Tab 根将来需要构造参数会丢失 | 改为保留源 `AutoRoute` 只改 path/initial（待确认 auto_route 11 API 能力） |
 | 8 | 外部入口 `requiresAuth` 只对 URL 生效 | 应用内代码可未登录 push 需登录页 | 页面级重定向或给 `pushRoutePath` 增加守卫开关；按业务安全等级评估 |
 | 9 | 发布侧文件不在仓库：Windows 注册表、Linux `.desktop`、HTTPS App Links 的 AASA/assetlinks | 安装后 `gxk://` 才可用；`https://` 链接无法唤起 | 打包脚本/安装器统一补齐；服务端配置文件随部署流水线 |

@@ -1,34 +1,29 @@
 import 'package:gxk_contracts/gxk_contracts.dart';
 
-/// Read-only auth policy checked by [ExternalRouter] before invoking a route.
-abstract interface class RouteAuthGuard {
-  bool get isLoggedIn;
+/// Callback-backed [RouteAuthGuard] so the routing runtime carries no
+/// application-specific repository or navigator types.
+///
+/// Composition roots wire these callbacks to their own session/auth objects.
+class CallbackRouteAuthGuard implements RouteAuthGuard {
+  const CallbackRouteAuthGuard({
+    required bool Function() isLoggedIn,
+    required bool Function() isAdmin,
+    required Future<void> Function({String? returnTo}) redirectToLogin,
+  })  : _isLoggedIn = isLoggedIn,
+        _isAdmin = isAdmin,
+        _redirectToLogin = redirectToLogin;
 
-  bool get isAdmin;
-
-  Future<void> redirectToLogin({String? returnTo});
-}
-
-/// Default guard reading the signed-in session from [AuthRepository] and
-/// redirecting through [AuthNavigator] — both resolved lazily so the routing
-/// layer stays decoupled from the auth module implementation.
-class SessionRouteAuthGuard implements RouteAuthGuard {
-  SessionRouteAuthGuard(this._locator);
-
-  final RouteServiceLocator _locator;
-
-  AuthRepository? get _auth =>
-      _locator.isRegistered<AuthRepository>() ? _locator.get<AuthRepository>() : null;
+  final bool Function() _isLoggedIn;
+  final bool Function() _isAdmin;
+  final Future<void> Function({String? returnTo}) _redirectToLogin;
 
   @override
-  bool get isLoggedIn => _auth?.currentSession != null;
+  bool get isLoggedIn => _isLoggedIn();
 
   @override
-  bool get isAdmin => _auth?.currentSession?.user.isAdmin ?? false;
+  bool get isAdmin => _isAdmin();
 
   @override
-  Future<void> redirectToLogin({String? returnTo}) async {
-    if (!_locator.isRegistered<AuthNavigator>()) return;
-    await _locator.get<AuthNavigator>().openLogin();
-  }
+  Future<void> redirectToLogin({String? returnTo}) =>
+      _redirectToLogin(returnTo: returnTo);
 }
