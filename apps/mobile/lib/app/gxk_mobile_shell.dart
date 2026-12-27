@@ -64,77 +64,48 @@ abstract final class GxkMobileShellNav {
   ];
 }
 
-/// Mobile shell: safe-area-aware bottom [NavigationBar] with 5 tabs and the
-/// root router content as its body.
+/// Mobile shell page: an auto_route [AutoTabsRouter] over the five tab roots.
 ///
-/// [router] is the same [RootStackRouter] handed to `MaterialApp.router`; the
-/// shell does not alter `bootstrap()` or the module route table. A
-/// [StackRouterScope] is provided around the shell so `context.router` works
-/// even though `MaterialApp.router`'s builder sits above the root `Router`.
-class GxkMobileShell extends StatelessWidget {
-  const GxkMobileShell({required this.router, this.child, super.key});
+/// The five routes are declared as children of the shell route in the app
+/// router ([AppRouter]), so:
+/// - switching tabs calls [TabsRouter.setActiveIndex] — nothing is pushed and
+///   each tab keeps its own state (`IndexedStack`);
+/// - every secondary page (game detail, settings, login, ...) is pushed on the
+///   root stack above the shell, so it takes the full viewport and covers the
+///   bottom bar — no manual show/hide logic is needed.
+class GxkMobileShellPage extends StatelessWidget {
+  const GxkMobileShellPage({required this.tabRoutes, super.key});
 
-  final RootStackRouter router;
-
-  /// Routed content supplied by `MaterialApp.router`; falls back to
-  /// [AutoRouter] when the shell is embedded under a route directly.
-  final Widget? child;
-
-  Future<void> _openPath(BuildContext context, String path) async {
-    final StackRouter router = context.router;
-    final List<RouteMatch>? matches = router.matcher.match(path);
-    if (matches == null || matches.isEmpty) return;
-    await router.push<void>(PageRouteInfo.fromMatch(matches.first), onFailure: (_) {});
-  }
+  /// [PageRouteInfo]s of the five tab roots, in [GxkMobileShellNav.tabs] order.
+  final List<PageRouteInfo> tabRoutes;
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: router,
-      builder: (BuildContext context, Widget? _) {
-        final int selectedIndex = _selectedIndex(router.currentPath);
-        return StackRouterScope(
-          controller: router,
-          stateHash: router.stateHash,
-          child: Builder(
-            builder: (BuildContext scopedContext) => Scaffold(
-              body: SafeArea(top: false, bottom: false, child: child ?? const AutoRouter()),
-              bottomNavigationBar: SafeArea(
-                child: NavigationBar(
-                  selectedIndex: selectedIndex,
-                  onDestinationSelected: (int index) =>
-                      _openPath(scopedContext, GxkMobileShellNav.tabs[index].path),
-                  destinations: GxkMobileShellNav.tabs
-                      .map(
-                        (GxkMobileTabItem tab) => NavigationDestination(
-                          icon: Icon(tab.icon),
-                          selectedIcon: Icon(tab.selectedIcon),
-                          label: tab.label,
-                          // Shell sits outside the router's Overlay; disable long-press tooltips.
-                          tooltip: '',
-                        ),
-                      )
-                      .toList(growable: false),
-                ),
-              ),
+    return AutoTabsRouter(
+      routes: tabRoutes,
+      builder: (BuildContext context, Widget child) {
+        final TabsRouter tabsRouter = AutoTabsRouter.of(context);
+        return Scaffold(
+          body: SafeArea(top: false, bottom: false, child: child),
+          bottomNavigationBar: SafeArea(
+            child: NavigationBar(
+              selectedIndex: tabsRouter.activeIndex,
+              onDestinationSelected: tabsRouter.setActiveIndex,
+              destinations: GxkMobileShellNav.tabs
+                  .map(
+                    (GxkMobileTabItem tab) => NavigationDestination(
+                      icon: Icon(tab.icon),
+                      selectedIcon: Icon(tab.selectedIcon),
+                      label: tab.label,
+                      // Shell sits outside the router's Overlay; disable long-press tooltips.
+                      tooltip: '',
+                    ),
+                  )
+                  .toList(growable: false),
             ),
           ),
         );
       },
     );
   }
-}
-
-int _selectedIndex(String path) {
-  int bestIndex = 0;
-  int bestLength = -1;
-  final List<GxkMobileTabItem> tabs = GxkMobileShellNav.tabs;
-  for (int i = 0; i < tabs.length; i++) {
-    final String prefix = tabs[i].prefix;
-    if ((path == prefix || path.startsWith('$prefix/')) && prefix.length > bestLength) {
-      bestIndex = i;
-      bestLength = prefix.length;
-    }
-  }
-  return bestIndex;
 }

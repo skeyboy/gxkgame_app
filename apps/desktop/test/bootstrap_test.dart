@@ -99,4 +99,29 @@ void main() {
     expect((registry.resolve('/discover/topics/d%E5%8A%A0%E5%AF%86') as RouteMatched).args.get<String>('topicKey'), 'd加密');
     expect((registry.resolve('/search?keyword=%E6%82%9F%E7%A9%BA') as RouteMatched).args.get<String>('keyword'), '悟空');
   });
+
+  test('by-path navigation resolves the exact route instead of the home prefix', () async {
+    final AppRouter router = await bootstrap();
+
+    // Every static route path must resolve back to its own page. Before the
+    // fix, buildPageRoute(includePrefixMatches: true) returned HomeRoute ('/')
+    // for every path, so login redirects and module pushes all landed on home.
+    for (final dynamic route in router.routes) {
+      final String path = route.path as String;
+      if (path.contains(':') || path == '*') continue;
+      final resolved = resolveRouteByPath(router, path);
+      expect(resolved, isNotNull, reason: 'path $path must resolve');
+      expect(resolved!.routeName, route.name as String, reason: 'path $path');
+    }
+
+    expect(resolveRouteByPath(router, AppRoutePaths.login)?.routeName, 'LoginRoute');
+    expect(resolveRouteByPath(router, AppRoutePaths.meFavorites)?.routeName, 'FavoritesRoute');
+    expect(resolveRouteByPath(router, '/games/42')?.routeName, 'GameDetailRoute');
+    expect(resolveRouteByPath(router, '/games/hot')?.routeName, 'HotRankRoute');
+    expect(
+      resolveRouteByPath(router, '/discover/topics/d%E5%8A%A0%E5%AF%86')?.routeName,
+      'DiscoverTopicArticlesRoute',
+    );
+    expect(resolveRouteByPath(router, '/does/not/exist'), isNull);
+  });
 }
