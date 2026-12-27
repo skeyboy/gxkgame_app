@@ -8,6 +8,7 @@ environment:
   sdk: ^3.12.0
 
 dependencies:
+  app_links: ^7.2.2
   auto_route: ^11.0.0
   flutter:
     sdk: flutter
@@ -39,6 +40,8 @@ dependencies:
     path: ../../packages/modules/gxk_module_system
   gxk_network:
     path: ../../packages/gxk_network
+  gxk_routing:
+    path: ../../packages/gxk_routing
   gxk_ui:
     path: ../../packages/gxk_ui
   injectable: ^3.0.0

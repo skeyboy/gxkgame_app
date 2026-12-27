@@ -143,6 +143,9 @@ class _ShellTestModule implements AppModule {
   String get moduleId => 'shell_test';
 
   @override
+  RouteContributor get routeContributor => const _NoopRouteContributor();
+
+  @override
   List<AutoRoute> get routes => _shellPaths
       .map(
         (String path) => AutoRoute(
@@ -157,3 +160,11 @@ class _ShellTestModule implements AppModule {
 }
 
 String _routeName(String path) => 'ShellTest${path.replaceAll('/', '_').replaceAll(':', '')}';
+
+
+class _NoopRouteContributor implements RouteContributor {
+  const _NoopRouteContributor();
+
+  @override
+  List<RouteUrlSpec> get routeSpecs => const <RouteUrlSpec>[];
+}

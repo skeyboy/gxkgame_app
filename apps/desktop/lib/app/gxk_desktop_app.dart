@@ -24,7 +24,14 @@ class GxkDesktopApp extends StatelessWidget {
         theme: GxkTheme.light(),
         darkTheme: GxkTheme.dark(),
         themeMode: ThemeMode.system,
-        routerConfig: router.config(),
+        routerConfig: router.config(
+          // OS links are handled by DeepLinkService after the navigator mounts;
+          // letting auto_route consume them can throw before routes exist.
+          deepLinkBuilder: (PlatformDeepLink deepLink) {
+            debugPrint('OS deep link intercepted: ${deepLink.uri}');
+            return DeepLink.defaultPath;
+          },
+        ),
         builder: (BuildContext context, Widget? child) =>
             GxkDesktopShell(router: router, child: child),
       ),

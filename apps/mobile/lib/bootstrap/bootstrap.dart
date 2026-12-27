@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import 'package:gxk_contracts/gxk_contracts.dart';
 import 'package:gxk_core/gxk_core.dart';
 import 'package:gxk_l10n/gxk_l10n.dart';
+import 'package:gxk_routing/gxk_routing.dart';
 import 'package:gxk_module_auth/gxk_module_auth.dart';
 import 'package:gxk_module_community/gxk_module_community.dart';
 import 'package:gxk_module_discovery/gxk_module_discovery.dart';
@@ -31,6 +32,7 @@ Future<AppRouter> bootstrap() async {
   await configureDependencies();
   await getIt<AuthTokenStore>().restore();
   await _initLocalization();
+  GxkRouting.install(getIt: getIt, modules: _registeredModules());
   return router;
 }
 

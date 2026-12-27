@@ -25,10 +25,6 @@ class GxkMobileTabItem {
 /// Canonical mobile bottom tabs (docs/04-desktop-mobile-module-plan.md §2.2).
 /// No administration entry exists on mobile.
 abstract final class GxkMobileShellNav {
-  /// `/community` (求资源留言 Tab) is owned by the community module; replace it
-  /// with an `AppRoutePaths` constant once that path is added to the contracts.
-  static const String community = '/community';
-
   static const List<GxkMobileTabItem> tabs = <GxkMobileTabItem>[
     GxkMobileTabItem(
       label: '首页',
@@ -46,8 +42,8 @@ abstract final class GxkMobileShellNav {
     ),
     GxkMobileTabItem(
       label: '求资源',
-      path: community,
-      prefix: community,
+      path: AppRoutePaths.community,
+      prefix: AppRoutePaths.community,
       icon: Icons.chat_bubble_outline,
       selectedIcon: Icons.chat_bubble,
     ),

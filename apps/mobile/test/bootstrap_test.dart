@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart' show MethodCall, MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:gxk_contracts/gxk_contracts.dart';
@@ -5,9 +8,24 @@ import 'package:gxk_core/gxk_core.dart';
 import 'package:gxk_mobile/app/app_router.dart';
 import 'package:gxk_mobile/bootstrap/bootstrap.dart';
 import 'package:gxk_network/gxk_network.dart';
+import 'package:gxk_routing/gxk_routing.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    // Bootstrap eagerly constructs repositories, which opens the drift file
+    // database through path_provider — provide a headless temp directory.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (MethodCall call) async => Directory.systemTemp.path,
+    );
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), null);
+  });
 
   test('bootstrap assembles all shared micro-packages without admin', () async {
     final AppRouter router = await bootstrap();
@@ -46,5 +64,33 @@ void main() {
     expect(GetIt.I.isRegistered<GameApi>(), isTrue);
     expect(GetIt.I.isRegistered<AuthApi>(), isTrue);
     expect(GetIt.I<FieldCipher>().decrypt('LgegYi8Ye4+Qw4n2nVPDHw=='), 'gxkg');
+  });
+
+  test('routing registry covers every merged route and all invokers resolve', () async {
+    final AppRouter router = await bootstrap();
+    final GetIt getIt = GetIt.I;
+    final RouteUrlRegistry registry = getIt<RouteUrlRegistry>();
+
+    final Set<String> routePaths =
+        router.routes.map((dynamic route) => route.path as String).toSet();
+    final Set<String> specPatterns = registry.specs.map((RouteUrlSpec spec) => spec.pattern).toSet();
+    expect(specPatterns, routePaths);
+
+    expect(getIt.isRegistered<ExternalRouter>(), isTrue);
+    expect(getIt.isRegistered<DeepLinkLauncher>(), isTrue);
+    expect(getIt.isRegistered<DeepLinkService>(), isTrue);
+
+    final RouteServiceLocator locator = GetItRouteServiceLocator(getIt);
+    for (final RouteUrlSpec spec in registry.specs) {
+      expect(
+        () => spec.buildInvoker(locator),
+        returnsNormally,
+        reason: 'invoker for ${spec.metadata.moduleId}:${spec.pattern} must resolve its navigator',
+      );
+    }
+
+    expect((registry.resolve('/games/42?fromSearch=true') as RouteMatched).args.get<String>('articleId'), '42');
+    expect((registry.resolve('/discover/topics/d%E5%8A%A0%E5%AF%86') as RouteMatched).args.get<String>('topicKey'), 'd加密');
+    expect((registry.resolve('/search?keyword=%E6%82%9F%E7%A9%BA') as RouteMatched).args.get<String>('keyword'), '悟空');
   });
 }

@@ -9,7 +9,7 @@ import 'package:gxk_ui/gxk_ui.dart';
 const List<String> _shellPaths = <String>[
   AppRoutePaths.home,
   AppRoutePaths.discoverRank,
-  GxkMobileShellNav.community,
+  AppRoutePaths.community,
   AppRoutePaths.membershipCheckin,
   AppRoutePaths.me,
   AppRoutePaths.games,
@@ -37,7 +37,7 @@ void main() {
     expect(GxkMobileShellNav.tabs.map((GxkMobileTabItem tab) => tab.path).toList(), <String>[
       AppRoutePaths.home,
       AppRoutePaths.discoverRank,
-      GxkMobileShellNav.community,
+      AppRoutePaths.community,
       AppRoutePaths.membershipCheckin,
       AppRoutePaths.me,
     ]);
@@ -99,6 +99,9 @@ class _ShellTestModule implements AppModule {
   String get moduleId => 'shell_test';
 
   @override
+  RouteContributor get routeContributor => const _NoopRouteContributor();
+
+  @override
   List<AutoRoute> get routes => _shellPaths
       .map(
         (String path) => AutoRoute(
@@ -113,3 +116,11 @@ class _ShellTestModule implements AppModule {
 }
 
 String _routeName(String path) => 'ShellTest${path.replaceAll('/', '_').replaceAll(':', '')}';
+
+
+class _NoopRouteContributor implements RouteContributor {
+  const _NoopRouteContributor();
+
+  @override
+  List<RouteUrlSpec> get routeSpecs => const <RouteUrlSpec>[];
+}
