@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gxk_contracts/gxk_contracts.dart';
 import 'package:gxk_l10n/gxk_l10n.dart';
 import 'package:gxk_module_auth/src/presentation/pages/forgot_password_page.dart';
+import 'package:gxk_module_auth/src/presentation/pages/login_page.dart';
 import 'package:gxk_module_auth/src/presentation/pages/profile_page.dart';
 import 'package:gxk_module_auth/src/presentation/pages/register_page.dart';
 import 'package:gxk_module_auth/src/presentation/state/auth_controller.dart';
@@ -247,5 +248,62 @@ void main() {
     await tester.tap(find.text('保存资料'));
     await tester.pump(const Duration(milliseconds: 100));
     expect(profile.events, contains('saveProfile:bob'));
+  });
+
+  testWidgets('LoginPage links to register and forgot-password pages', (WidgetTester tester) async {
+    final _FakeAuthRepository auth = _FakeAuthRepository();
+    final RootStackRouter router = RootStackRouter.build(
+      routes: <AutoRoute>[
+        AutoRoute(page: PageInfo('LoginTestPage', builder: (_) => const LoginPage()), path: '/'),
+        AutoRoute(
+          page: PageInfo(
+            'RegisterTestPage',
+            builder: (_) => const Scaffold(body: Text('register-page')),
+          ),
+          path: '/register',
+        ),
+        AutoRoute(
+          page: PageInfo(
+            'ForgotTestPage',
+            builder: (_) => const Scaffold(body: Text('forgot-page')),
+          ),
+          path: '/forgot-password',
+        ),
+      ],
+    );
+    tester.view.physicalSize = const Size(1200, 2000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authRepositoryProvider.overrideWithValue(auth)],
+        child: TranslationProvider(
+          child: DefaultAssetBundle(
+            bundle: _PngAssetBundle(),
+            child: MaterialApp.router(routerConfig: router.config()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('还没有账号？'), findsOneWidget);
+    expect(find.text('忘记密码？'), findsOneWidget);
+
+    await tester.tap(find.text('立即注册'));
+    await tester.pumpAndSettle();
+    expect(router.currentPath, AppRoutePaths.register);
+    expect(find.text('register-page'), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('忘记密码？'));
+    await tester.pumpAndSettle();
+    expect(router.currentPath, AppRoutePaths.forgotPassword);
+    expect(find.text('forgot-page'), findsOneWidget);
   });
 }

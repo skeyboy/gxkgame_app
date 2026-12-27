@@ -107,7 +107,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             code: _codeController.text.trim(),
             password: _passwordController.text,
           );
-      _snack(t.login.success);
+      _snack('注册成功，请登录');
       if (mounted && context.router.canPop()) {
         await context.router.maybePop();
       }

@@ -1,6 +1,8 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:get_it/get_it.dart';
+import 'package:gxk_contracts/gxk_contracts.dart';
 import 'package:gxk_l10n/gxk_l10n.dart';
 import 'package:gxk_module_auth/src/presentation/state/auth_controller.dart';
 import 'package:gxk_ui/gxk_ui.dart';
@@ -51,6 +53,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (ok && context.router.canPop()) {
       await context.router.maybePop();
     }
+  }
+
+  Future<void> _openRegister() async {
+    FocusScope.of(context).unfocus();
+    if (GetIt.I.isRegistered<AuthNavigator>()) {
+      await GetIt.I<AuthNavigator>().openRegister();
+      return;
+    }
+    await pushRoutePath(context.router, AppRoutePaths.register);
+  }
+
+  Future<void> _openForgotPassword() async {
+    FocusScope.of(context).unfocus();
+    if (GetIt.I.isRegistered<AuthNavigator>()) {
+      await GetIt.I<AuthNavigator>().openForgotPassword();
+      return;
+    }
+    await pushRoutePath(context.router, AppRoutePaths.forgotPassword);
   }
 
   @override
@@ -141,6 +161,32 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             ],
                           )
                         : Text(t.login.submit),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: <Widget>[
+                      TextButton(
+                        onPressed: submitting ? null : _openForgotPassword,
+                        child: Text(t.login.forgotPassword),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      Text(
+                        t.login.noAccount,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.outline,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: submitting ? null : _openRegister,
+                        child: Text(t.login.goRegister),
+                      ),
+                    ],
                   ),
                 ],
               ),

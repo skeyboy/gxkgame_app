@@ -72,7 +72,10 @@
     "passwordRequired": "Please enter your password",
     "passwordTooShort": "Password must be at least 6 characters",
     "success": "Signed in",
-    "failed": "Sign in failed: {{message}}"
+    "failed": "Sign in failed: {{message}}",
+    "noAccount": "Don't have an account?",
+    "goRegister": "Create account",
+    "forgotPassword": "Forgot password?"
   },
   "common": {
     "retry": "Retry",
