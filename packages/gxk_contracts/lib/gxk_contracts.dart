@@ -13,6 +13,7 @@ export 'src/models/membership_models.dart';
 export 'src/module/app_module.dart';
 export 'src/navigation/app_navigators.dart';
 export 'src/navigation/app_route_paths.dart';
+export 'src/navigation/route_path_resolver.dart';
 export 'src/repositories/admin_repository.dart';
 export 'src/repositories/auth_repository.dart';
 export 'src/repositories/catalog_repository.dart';

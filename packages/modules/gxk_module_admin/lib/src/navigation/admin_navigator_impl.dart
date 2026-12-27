@@ -7,7 +7,7 @@ import 'package:injectable/injectable.dart';
 /// [AdminNavigator] implementation backed by the app-wide [RootStackRouter].
 ///
 /// All 16 admin pages are pushed by canonical paths through
-/// [RootStackRouter.buildPageRoute], so an unregistered route (e.g. mobile)
+/// [resolveRouteByPath], so an unregistered route (e.g. mobile)
 /// degrades to a safe no-op.
 @Singleton(as: AdminNavigator)
 class AdminNavigatorImpl implements AdminNavigator {
@@ -69,9 +69,5 @@ class AdminNavigatorImpl implements AdminNavigator {
   @override
   Future<void> openPerson() => _pushPath(AdminRoutePaths.person);
 
-  Future<void> _pushPath(String path) async {
-    final PageRouteInfo? route = _router.buildPageRoute(path);
-    if (route == null) return;
-    await _router.push<void>(route);
-  }
+  Future<void> _pushPath(String path) => gxk_contracts.pushRoutePath(_router, path);
 }

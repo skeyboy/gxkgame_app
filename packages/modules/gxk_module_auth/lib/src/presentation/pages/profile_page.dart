@@ -83,8 +83,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       await GetIt.I<AuthNavigator>().openLogin();
       return;
     }
-    final PageRouteInfo? route = context.router.buildPageRoute(AppRoutePaths.login);
-    if (route != null) await context.router.replace<void>(route);
+    await pushRoutePath(context.router, AppRoutePaths.login, replace: true);
   }
 
   Future<void> _saveName() async {
@@ -116,8 +115,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   Future<void> _logout() async {
     await ref.read(authControllerProvider.notifier).logout();
     if (!mounted) return;
-    final PageRouteInfo? route = context.router.buildPageRoute(AppRoutePaths.login);
-    if (route != null) await context.router.replace<void>(route);
+    await pushRoutePath(context.router, AppRoutePaths.login, replace: true);
   }
 
   String _membershipLabel(UserProfile profile) {

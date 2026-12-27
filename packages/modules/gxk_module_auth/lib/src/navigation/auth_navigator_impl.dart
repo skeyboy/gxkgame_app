@@ -4,7 +4,7 @@ import 'package:injectable/injectable.dart';
 
 /// [AuthNavigator] implementation backed by the app-wide [RootStackRouter].
 ///
-/// Navigates by canonical paths ([AppRoutePaths]) through [RootStackRouter.buildPageRoute]
+/// Navigates by canonical paths ([AppRoutePaths]) through [resolveRouteByPath]
 /// so that opening an unregistered route degrades to a no-op instead of throwing.
 @Singleton(as: AuthNavigator)
 class AuthNavigatorImpl implements AuthNavigator {
@@ -24,9 +24,5 @@ class AuthNavigatorImpl implements AuthNavigator {
   @override
   Future<void> openProfile() => _pushPath(AppRoutePaths.meProfile);
 
-  Future<void> _pushPath(String path) async {
-    final PageRouteInfo? route = _router.buildPageRoute(path);
-    if (route == null) return;
-    await _router.push<void>(route);
-  }
+  Future<void> _pushPath(String path) => pushRoutePath(_router, path);
 }

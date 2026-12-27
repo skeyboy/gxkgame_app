@@ -45,8 +45,6 @@ class DiscoveryNavigatorImpl implements DiscoveryNavigator {
       await GetIt.I<GameNavigator>().openGameDetail(id);
       return;
     }
-    final PageRouteInfo? route = _router.buildPageRoute(AppRoutePaths.gameDetailOf(id));
-    if (route == null) return;
-    await _router.push<void>(route);
+    await pushRoutePath(_router, AppRoutePaths.gameDetailOf(id));
   }
 }

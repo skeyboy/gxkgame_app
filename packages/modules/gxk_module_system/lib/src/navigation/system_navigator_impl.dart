@@ -4,7 +4,7 @@ import 'package:injectable/injectable.dart';
 
 /// [SystemNavigator] implementation backed by the app-wide [RootStackRouter].
 ///
-/// Navigates by canonical paths through [RootStackRouter.buildPageRoute] so an
+/// Navigates by canonical paths through [resolveRouteByPath] so an
 /// unregistered route degrades to a no-op instead of throwing.
 @Singleton(as: SystemNavigator)
 class SystemNavigatorImpl implements SystemNavigator {
@@ -24,9 +24,5 @@ class SystemNavigatorImpl implements SystemNavigator {
   @override
   Future<void> openSettings() => _pushPath(AppRoutePaths.settings);
 
-  Future<void> _pushPath(String path) async {
-    final PageRouteInfo? route = _router.buildPageRoute(path);
-    if (route == null) return;
-    await _router.push<void>(route);
-  }
+  Future<void> _pushPath(String path) => pushRoutePath(_router, path);
 }

@@ -46,9 +46,5 @@ class HomeNavigatorImpl implements HomeNavigator {
 
   /// Matches [path] against the merged root router (via `PageRouteInfo.fromMatch`)
   /// and pushes the resolved route; unregistered paths degrade to a no-op.
-  Future<void> _pushByPath(String path) async {
-    final PageRouteInfo? route = _router.buildPageRoute(path);
-    if (route == null) return;
-    await _router.push<void>(route);
-  }
+  Future<void> _pushByPath(String path) => pushRoutePath(_router, path);
 }

@@ -473,9 +473,9 @@ class MembershipNavigationActions {
       game?.openGameDetail(articleId) ?? Future<void>.value();
 
   Future<void> _pushPath(String path) async {
-    final PageRouteInfo? route = router?.buildPageRoute(path);
-    if (route == null || router == null) return;
-    await router!.push<void>(route);
+    final RootStackRouter? stackRouter = router;
+    if (stackRouter == null) return;
+    await pushRoutePath(stackRouter, path);
   }
 }
 

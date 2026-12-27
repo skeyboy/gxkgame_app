@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gxk_contracts/gxk_contracts.dart';
 import 'package:gxk_ui/gxk_ui.dart';
 
 import '../../router/admin_route_paths.dart';
@@ -120,9 +121,7 @@ Future<void> adminNavigate(BuildContext context, String path) async {
   final RouterScope? scope = context.findAncestorWidgetOfExactType<RouterScope>();
   final Object? controller = scope?.controller;
   if (controller is! RootStackRouter) return;
-  final PageRouteInfo? route = controller.buildPageRoute(path);
-  if (route == null) return;
-  await controller.push<void>(route);
+  await pushRoutePath(controller, path);
 }
 
 class _AdminRail extends StatelessWidget {
