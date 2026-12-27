@@ -3,7 +3,7 @@
 > 对象：`gxkgame_app`（gxkgame.com 非官方多端客户端，Flutter pub workspace）。
 > 内容：从系统上下文、包拓扑、依赖规则、四层架构，到 DI 组合根、启动时序、网络/存储/状态/路由/本地化、代码生成与测试门禁的**完整工程化架构说明**；每条设计给出「原理 — 结构 — 约束 — 验证」。
 > 路由专题的逐文件、逐条 URL 映射见 [`07-routing-architecture.md`](07-routing-architecture.md)；本文 §9 给出其架构摘要与核心图。
-> 基线：当前 `main`，17 个 workspace 成员，15 个测试目标 185 个用例全绿，`flutter analyze` 零问题。
+> 基线：当前 `main`，17 个 workspace 成员，15 个测试目标 188 个用例全绿，`flutter analyze` 零问题。
 
 ---
 
@@ -75,7 +75,7 @@ flowchart LR
 flowchart TB
     subgraph APPS["应用层 apps/（组合根 + 外壳）"]
         direction LR
-        D["apps/desktop<br/>GxkDesktopApp · GxkDesktopShell<br/>NavigationRail · 8 模块"]
+        D["apps/desktop<br/>GxkDesktopApp · GxkDesktopShellPage<br/>AutoTabsRouter + NavigationRail · 8 模块"]
         M["apps/mobile<br/>GxkMobileApp · GxkMobileShellPage<br/>AutoTabsRouter · 7 模块"]
     end
 
@@ -141,7 +141,7 @@ flowchart TB
 | 13 | `packages/modules/gxk_module_auth` | 业务模块 | 是 | 登录、注册、忘记密码、资料（4 页） |
 | 14 | `packages/modules/gxk_module_system` | 业务模块 | 是 | 关于、支持、游戏盒、设置（4 页） |
 | 15 | `packages/modules/gxk_module_admin` | 业务模块 | 是 | 管理后台（18 页），**仅 desktop 注册** |
-| 16 | `apps/desktop` | 桌面应用 | 是 | macOS/Windows/Linux；`NavigationRail` 外壳；8 模块 |
+| 16 | `apps/desktop` | 桌面应用 | 是 | macOS/Windows/Linux；`AutoTabsRouter` + `NavigationRail` 外壳；8 模块 |
 | 17 | `apps/mobile` | 移动应用 | 是 | Android/iOS；`AutoTabsRouter` + `NavigationBar` 外壳；7 模块（无 admin） |
 
 顶层还有 `third_party/sqlite/`（SQLite 合并源码，随应用固定版本编译）、`docs/`、`analysis_options.yaml`、`pubspec.lock`。
@@ -635,7 +635,7 @@ sequenceDiagram
     Boot-->>Main: 返回 AppRouter
     Main->>UI: runApp(ProviderScope(child: GxkMobileApp/GxkDesktopApp(router)))
     UI->>AR: 首次读取 routes → _buildLayout()/_routes（此时全部模块已注册）
-    Note over AR: mobile：抽出 5 个 Tab 根作 Shell 子路由 + 27 条平铺<br/>desktop：50 条扁平合并
+    Note over AR: mobile：抽出 5 个 Tab 根作 Shell 子路由 + 27 条平铺<br/>desktop：抽出 7 个 Tab 根作 Shell 子路由 + 43 条平铺
     UI->>UI: MaterialApp.router.config(deepLinkBuilder → DeepLink.defaultPath)
     Main->>DS: addPostFrameCallback → start()
     DS->>DS: 订阅 uriLinkStream + getInitialLink（失败回退 getLatestLink）
@@ -676,9 +676,9 @@ flowchart TB
     META["RouteMetadata<br/>requiresAuth · requiresAdmin · externalDeepLink"] --> ER
     ER -->|"invoker 调目标模块 Navigator"| E1
     ER -->|"invoker 调目标模块 Navigator"| E2
-    E1 --> R["AppRouter（RootStackRouter 单例）<br/>desktop：50 条扁平 / mobile：Shell + 5 Tab 子路由 + 27 平铺"]
+    E1 --> R["AppRouter（RootStackRouter 单例）<br/>desktop：Shell + 7 Tab 子路由 + 43 平铺<br/>mobile：Shell + 5 Tab 子路由 + 27 平铺"]
     E2 --> R
-    R --> SHELL["Shell（desktop NavigationRail / mobile AutoTabsRouter + NavigationBar）"]
+    R --> SHELL["Shell（两端均为 AutoTabsRouter；desktop NavigationRail / mobile NavigationBar）"]
     R --> PAGE["页面（模块 presentation/pages）"]
 ```
 
@@ -696,7 +696,7 @@ flowchart TB
 | 忽略 auto_route 默认深链 | `router.config(deepLinkBuilder: ... return DeepLink.defaultPath)` | 未就绪时白屏、绕过守卫、重复分发 |
 | 单进程去重 | `DeepLinkService` 用 `Set<String>` 记录已处理 raw URL | 防冷启动 initial + stream 重复投递与多通道重复 |
 
-核心数据：8 模块 spec 数 = home 1 / game 4 / discovery 6 / community 4 / membership 9 / auth 4 / system 4 / admin 18 = **50**；mobile 32 / desktop 50。路由相关测试：契约 14、运行时 12、两端引导各 3、mobile shell 5、desktop shell 6。
+核心数据：8 模块 spec 数 = home 1 / game 4 / discovery 6 / community 4 / membership 9 / auth 4 / system 4 / admin 18 = **50**；mobile 32 / desktop 50。两端均用 auto_route 嵌套 Tab：mobile 5 Tab 根 + 27 平铺，desktop 7 Tab 根（含 admin）+ 43 平铺；切换 Tab 调用 `TabsRouter.setActiveIndex`，二级页 push 到 root 栈覆盖外壳。路由相关测试：契约 15、运行时 13、两端引导各 3、mobile shell 5、desktop shell 9。
 
 ---
 
@@ -872,7 +872,7 @@ flowchart LR
 
 ## 12. 测试与质量工程
 
-### 12.1 测试目标清单（15 个目标，185 个用例，全绿）
+### 12.1 测试目标清单（15 个目标，188 个用例，全绿）
 
 | 目标 | 文件数 | 用例数 | 层次与重点 |
 |---|---|---|---|
@@ -889,9 +889,9 @@ flowchart LR
 | `packages/modules/gxk_module_auth` | 4 | 20 | 仓库/令牌存储/登录注册页交互（含登录页注册与忘记密码入口） |
 | `packages/modules/gxk_module_system` | 4 | 15 | 系统页/链接/导航 |
 | `packages/modules/gxk_module_admin` | 3 | 21 | 后台控制台服务/映射/页面/导航（桌面能力） |
-| `apps/desktop` | 2 | 9 | 引导装配一致性 + 3 反查；DesktopShell 6 用例 |
+| `apps/desktop` | 2 | 12 | 引导装配一致性 + 3 反查；DesktopShell 9 用例（Tab 切换不 push、二级页遮挡、返回保留 Tab、Tab 根拦截） |
 | `apps/mobile` | 2 | 8 | 引导装配一致性 + 3 反查；MobileShell 5 用例 |
-| **合计** | **42** | **185** | — |
+| **合计** | **42** | **188** | — |
 
 ### 12.2 测试金字塔与替身策略
 
@@ -915,7 +915,7 @@ flowchart TB
 | 门禁 | 命令/方式 | 通过标准 |
 |---|---|---|
 | 静态分析 | 根目录 `flutter analyze` | `No issues found`（生成物已排除） |
-| 全量测试 | 15 个目标逐个 `flutter test`（根目录不含测试包） | 185 passed |
+| 全量测试 | 15 个目标逐个 `flutter test`（根目录不含测试包） | 188 passed |
 | 构建冒烟 | `cd apps/desktop && flutter build macos --debug`；`cd apps/mobile && flutter build apk --debug` | 成功产物 |
 | 实机冒烟 | macOS `open gxk://games/...`；Android 真机 `adb install -r` 后逐项验收 | 深链进详情、Tab 切换、二级页全屏遮底栏、未登录全屏登录、注册/找回入口可达 |
 | 提交卫生 | 每阶段独立 commit；`git status` 干净；推远端 | 提交历史可回溯（当前 40+ 提交） |
@@ -939,7 +939,7 @@ flowchart TB
 | ADR-03 | injectable 3 微包 + 应用层 `externalPackageModulesBefore` 组合 | 需要构造注入且各包独立生成 | 手写 Service Locator（样板多、易漏）；仅用 Riverpod 做 DI（无法给 `gxk_routing`/拦截器等非 Widget 层统一供依赖） | 两份清单（DI vs 路由）；新增模块改两处 + 测试兜底 |
 | ADR-04 | 每模块自带 `RootStackRouter` 声明、应用合并 `module.routes` | auto_route 官方 Micro/External Packages 模式 | 应用集中写全部路由（应用知道所有页面，违反 P5）；动态注册 API（auto_route 11 不支持运行时增量注册） | 模块路由生成物在模块内；应用只做合并；mobile 额外重构 Tabs |
 | ADR-05 | URL 契约 + `ExternalRouter` + `DeepLinkService`（`gxk_routing`） | 深链/通知/WebView 需要统一入口与守卫 | 直接在各处 `pushRoutePath`（守卫/归一化/结果分支散落）；用 auto_route 自带深链（启动早期路由表未就绪、绕过守卫） | 多两个包与契约层；换来确定性可测的外部入口 |
-| ADR-06 | 按路径跳转用 `matcher.match` 精确解析，`pushRoutePath` 统一封装 | 实机发现 `buildPageRoute` 前缀匹配使 `/` 吞掉全部路径 | 给 `buildPageRoute` 传 `includePrefixMatches: false` 并取末匹配（行为依赖内部约定、调用点易遗漏）；各自手写 match（重复） | 全部模块 Navigator 改用 helper；桌面壳另有一处等价实现待统一（§15） |
+| ADR-06 | 按路径跳转用 `matcher.match` 精确解析，`pushRoutePath` 统一封装 | 实机发现 `buildPageRoute` 前缀匹配使 `/` 吞掉全部路径 | 给 `buildPageRoute` 传 `includePrefixMatches: false` 并取末匹配（行为依赖内部约定、调用点易遗漏）；各自手写 match（重复） | 全部模块 Navigator 与双端 Shell 均统一走 `pushRoutePath`；`AppRouter.push/pushPath` 拦截 Tab 根 |
 | ADR-07 | 移动端 Tab 用 `AutoTabsRouter` 嵌套路由（Shell 为父路由，5 个 Tab 根为子路由） | 旧的手写隐藏底栏在 pop 回 Shell 时不恢复；用户明确要求切 Tab 不 push | 手写 `IndexedStack` + `setState`（与路由器状态分裂、无法被深链切 Tab）；每个 Tab 一个独立 Navigator（与 root 栈交互复杂） | 二级页天然全屏；新增 `push/pushPath` 拦截防叠 Shell；Tab 根被重建为子 `AutoRoute`，要求其无可构造函数参数 |
 | ADR-08 | 外部入口守卫用 `RouteMetadata` 声明式策略，由 `ExternalRouter` 执行 | 守卫逻辑一处可审、可测；模块只声明策略 | 守卫写在各模块 Navigator（外部入口无法统一拦截）；路由插件（依赖重、难按声明式元数据测试） | 只对外部入口生效；应用内跳转不强制（见 §15） |
 | ADR-09 | 错误统一为 `AppFailure`（网络层拦截器 + `guardGxkApi` + 仓库业务码） | UI 简化、错误可归类 | 各层自定义异常（UI 分支爆炸）；直接抛 `DioException`（泄漏传输细节） | 仓库需学习映射约定；`toString` 文案不参与逻辑 |
@@ -954,7 +954,7 @@ flowchart TB
 | 质量属性 | 设计支撑 | 现状评价 | 代价/权衡 |
 |---|---|---|---|
 | **可修改性** | 契约包分层、UI/状态/数据分离、特性模块自治 | 高：新增页面只动 1 个模块（+ 路径常量），新增模块加 1 包 + 2 处清单 | 改跨模块接口要动契约包，全量重生成 |
-| **可测试性** | 4 处 DIP、构造注入、`AppLinkSource`/`RouteAuthGuard` 可替身、纯函数注册表 | 高：185 用例不依赖真实网络；`gxk_core`/`gxk_network`/契约可纯 Dart 测 | `bootstrap` 测试需 mock PathProvider、重入要 `reset()` |
+| **可测试性** | 4 处 DIP、构造注入、`AppLinkSource`/`RouteAuthGuard` 可替身、纯函数注册表 | 高：188 用例不依赖真实网络；`gxk_core`/`gxk_network`/契约可纯 Dart 测 | `bootstrap` 测试需 mock PathProvider、重入要 `reset()` |
 | **可裁剪/可移植性** | 平台差异只在应用层；mobile 不依赖 admin；五平台深链 | 中高：admin 裁剪三处一致（依赖/DI/路由） | Tab 根在移动端有「无可构造参数」的隐含前提 |
 | **可观测/可诊断** | 路由失败 `onFailure` 统一 `debugPrint`、`RouteOpenResult` 带 `reason/detail`、`AppFailure` 带类型 | 中：暂无结构化日志/埋点接入点 | 失败原因需调用方自行上报 |
 | **性能** | `@lazySingleton` 延迟构造 API/DAO/Dio；页面状态 `autoDispose`；drift 单实例 | 中：`GxkModuleX` 与仓库急切单例在启动期构造全部依赖 | 冷启动成本随模块增长；见 §15-5 |
@@ -971,7 +971,7 @@ flowchart TB
 | 1 | `RouteLoginRequired.returnTo` 只记录不消费 | 未登录用户深链登录成功后停留登录页，不回原目标 | 在登录成功回调/会话监听处读 `returnTo` 并 `launch(returnTo)`；需先确认「登录成功」的统一出口（AuthRepository `_completeAuth` 流） |
 | 2 | `RouteInvoker` 固定 `Future<void>` | 无法取 pop 返回值 | 出现「页面需返回结果」的业务再做泛型 `Future<T?>`；需全量调整 50 条 invoker 闭包与 Navigator 接口 |
 | 3 | `DeepLinkService` 去重无时间窗 | 重复点同一链接不再响应 | 改带窗口去重或按「当前栈是否已在目标」判断；改动局限于 `_handled` |
-| 4 | 桌面壳 `_openPath` 自行 `matcher.match` | 与 `pushRoutePath` 两处匹配逻辑 | 统一为 `pushRoutePath`（加可选 `onFailure`/忽略开关） |
+| 4 | 桌面 7 个 Tab 根与 `/games/hot`、`/games/:articleId` 等二级路径共存 | 依赖 auto_route 精确匹配完整消耗路径段，不会把二级路径吞进 `/games` Tab | 双端引导测试逐路径精确反查兜底；新增与 Tab 根同前缀的二级路由时须补反查用例 |
 | 5 | `GxkModuleX`/仓库/导航器 `@Singleton` 急切注册 | 启动期构造全部对象（Repository、HTTP 客户端、DAO、TokenStore） | 压测冷启动后评估 `@LazySingleton`；需同步调整 `_registeredModules()`（从 GetIt 取模块）与路由表构建时机（首次访问仍晚于 DI） |
 | 6 | DI 微包清单与路由模块清单两份手写 | 新增模块漏改一处；但 `_registeredModules()` 从 GetIt 取模块、且 `buildInvoker` 在构建期即解析 Navigator，双端引导测试能兜住漏注册 | 生成期模块清单或校验脚本；短期在 PR 模板加入「新增模块 checklist」 |
 | 7 | Tab 根以 `source.page` 重建 `AutoRoute` | 若 Tab 根将来需要构造参数会丢失 | 改为保留源 `AutoRoute` 只改 path/initial（待确认 auto_route 11 API 能力） |

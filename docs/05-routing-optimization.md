@@ -148,3 +148,13 @@ https://gxkgame.com/discover/topics/d加密    → /discover/topics/d%E5%8A%A0%E
 | 全量测试 15 个目标 | **183 用例全绿**（contracts 14 / routing 12 / auth 20（新增登录页入口测试）/ home 6 / discovery 14 / community 14 / membership 25 / system 15 / admin 21 / game 13 / core 6 / network 4 / database 2 / desktop 9 / mobile 8（Shell 测试重写：Tab 切换不 push、二级页遮挡、返回保留 Tab、Tab 根拦截不重复 Shell）） |
 | `flutter build apk --debug` | 成功，无线 adb 安装到实机 |
 | 实机验证 | 5 Tab 点击切换（无 push / 无返回箭头、底栏保持）；发现榜→详情页全屏无底栏，返回回到发现 Tab；`gxk://me/favorites` → 全屏登录页（无底栏，含「忘记密码？」「立即注册」）；「立即注册」→ 注册页全屏；「前往登录」→ 全屏登录；「忘记密码？」→ 找回密码页全屏；`gxk://me` → 切换到「我的」Tab（不叠 Shell）；`gxk://community/faq`、`gxk://games/93ouaatos4c0` → 全屏二级页，返回保留原 Tab |
+
+## 11. 桌面端首页路由与切换 Tab 化（2026-12-27 晚）
+
+按与移动端一致的 auto_route 嵌套 Tab 机制调整 `apps/desktop`：
+
+- `AppRouter` 从「50 条扁平路由」改为 `Shell（GxkDesktopShellRoute）+ 7 个 Tab 子路由 + 43 条平铺`；Tab 根为 `GxkDesktopShellNav.primary` 的 6 个路径加 `admin`（最后一位）。覆写 `push` / `pushPath` 拦截 Tab 根：`popUntilRoot()` + `setActiveIndex`，切 Tab 不再 push；二级页仍 push 到 root 栈覆盖外壳。
+- `GxkDesktopShell` 重写为 `GxkDesktopShellPage`：用 `AutoTabsRouter` 承载 Tab 子路由，`NavigationRail` 的 `selectedIndex` / `onDestinationSelected` 绑定 `TabsRouter.activeIndex` / `setActiveIndex`；`CallbackShortcuts` 置于 `Focus(autofocus: true)` 的祖先位置保证 Ctrl+K / ⌘K 生效；顶栏搜索与账号入口统一走 `pushRoutePath(rootRouter, path)`。
+- `GxkDesktopApp` 移除 `MaterialApp.router(builder: ...)` 外壳注入，Shell 由路由树承载。
+- 双端根路由现已同构，详细原理见 `docs/07-routing-architecture.md` §7.3 / §7.4 / §8.6。
+- 门禁：`flutter analyze` No issues；15 个测试目标 **188 用例全绿**（desktop 12 例：引导 3 + Shell 9，新增 Tab 不 push、二级页遮挡、返回保留原 Tab、Tab 根拦截等用例）。

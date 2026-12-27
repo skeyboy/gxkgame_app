@@ -2,7 +2,7 @@
 
 > 范围：`packages/gxk_contracts`（路由契约）、`packages/gxk_routing`（运行时）、`packages/modules/*`（8 个业务模块的路由表、Navigator、URL 贡献）、`apps/desktop` 与 `apps/mobile`（根路由、Shell、引导装配）。
 > 定位：`02-architecture.md` §6 给出的是最小可用路由骨架，`05-routing-optimization.md` 记录的是优化项与实机验证，本文是**路由专题的架构原理文档**；项目整体的分层、依赖规则、DI、网络/存储/状态/测试等全局架构见 [`06-architecture-principles.md`](06-architecture-principles.md)，本文相当于其第 9 章「路由子系统」的完整展开。
-> 基线：`main @ a59f85b`，15 个测试目标 183 个用例全绿。
+> 基线：当前 `main`，15 个测试目标 188 个用例全绿。
 
 ---
 
@@ -77,8 +77,8 @@ flowchart TB
     subgraph APP["应用装配层 apps/desktop · apps/mobile"]
         direction TB
         B1["bootstrap() 引导时序"]
-        B2["AppRouter 根路由<br/>desktop: 扁平合并 50 条<br/>mobile: 30 条平铺 + 1 Shell(5 Tab 子路由)"]
-        B3["Shell<br/>desktop: NavigationRail<br/>mobile: AutoTabsRouter + NavigationBar"]
+        B2["AppRouter 根路由<br/>desktop: 43 条平铺 + 1 Shell(7 Tab 子路由)<br/>mobile: 27 条平铺 + 1 Shell(5 Tab 子路由)"]
+        B3["Shell<br/>desktop: AutoTabsRouter + NavigationRail<br/>mobile: AutoTabsRouter + NavigationBar"]
         B4["GxkRouting.install()"]
     end
 
@@ -143,7 +143,7 @@ flowchart TB
 | 新增页面不遗漏深链 | 契约与路由表「双清单」由同一组 `AppModule` 驱动，引导测试强制 `spec 集合 == 展平路径集合` | 两端 `bootstrap_test.dart` |
 | 外部链接统一一个管线 | 只有 `ExternalRouter` 解析 URL / 判守卫 / 派发；`DeepLinkService` 只负责「何时」，不解析 | `gxk_routing` 12 用例 |
 | 守卫声明式、可静态阅读 | 守卫写在 `RouteMetadata`（`requiresAuth`/`requiresAdmin`/`externalDeepLink`），由运行时强制执行 | `external_router_test.dart` 覆盖 7 条分支 |
-| 平台差异只在应用外壳 | mobile 用嵌套 `AutoTabsRouter`，desktop 用 `NavigationRail`；模块路由表与 Navigator 完全平台无关 | `mobile_shell_test.dart`、`desktop_shell_test.dart` |
+| 平台差异只在应用外壳 | 两端都用嵌套 `AutoTabsRouter`；mobile 用 `NavigationBar`（5 Tab），desktop 用 `NavigationRail`（6 个常规 Tab + 1 个管理员 Tab）；模块路由表与 Navigator 完全平台无关 | `mobile_shell_test.dart`、`desktop_shell_test.dart` |
 | 未注册路由不崩溃 | `pushRoutePath` 未命中为 no-op；`ExternalRouter` 异常收敛为 `targetUnavailable` | 契约测试 + 引导测试 |
 | 按路径跳转精确且可预测 | 统一用 `router.matcher.match(path)` 精确匹配（见 §4.8 的 `/` 前缀坑） | 两端引导测试逐一反查 50/32 条路径 |
 
@@ -509,7 +509,7 @@ Future<void> pushRoutePath(StackRouter router, String path, {bool replace = fals
 **为什么不用 `RoutingController.buildPageRoute(path)`**：它默认 `includePrefixMatches: true` 并返回**第一个**匹配；首页 `/` 是所有路径的前缀且注册在最前，于是 `buildPageRoute('/login')`、`buildPageRoute('/me/favorites')`、`buildPageRoute('/games/xxx')` 全部返回 `HomeRoute`。真机表现为「未登录打开 `gxk://me/favorites` 后叠出第二个首页（带返回箭头）」。
 **修复原理**：`RouteMatcher.match` 默认精确匹配（`/games/hot` 命中 `HotRankRoute` 而非 `/games/:articleId`；`/` 仅匹配 `/`），再由 `PageRouteInfo.fromMatch` 还原为页面路由信息。签名细节：`resolveRouteByPath` 接收 `RoutingController`（`context.router` 与 `RootStackRouter` 都满足），`pushRoutePath` 接收 `StackRouter` —— 因为 `push`/`replace` 定义在 `StackRouter` 上，且只有 `StackRouter` 才有栈内 Tab 拦截所需的 `_findStackScope` 行为。
 
-> 现有调用方：auth / community / membership / system / home / discovery / admin 七个模块的 Navigator（`pushRoutePath`）、`profile_page.dart`、`admin_scaffold.dart`。game 模块用强类型 `GameDetailRoute(...)` 等生成类。桌面外壳 `_openPath` 自行做 `matcher.match` + `fromMatch(matches.first)`（精确，行为等价），可在后续统一改为 `pushRoutePath`。
+> 现有调用方：auth / community / membership / system / home / discovery / admin 七个模块的 Navigator（`pushRoutePath`）、`profile_page.dart`、`admin_scaffold.dart`，以及双端外壳的 `_openPath`（均调用 `pushRoutePath(rootRouter, path)`）。game 模块用强类型 `GameDetailRoute(...)` 等生成类。两端 `AppRouter.push/pushPath` 拦截 Tab 根，切 Tab 不产生新的 root 栈帧。
 
 ### 4.9 路径常量与模块本地路径
 
@@ -913,27 +913,18 @@ sequenceDiagram
 
 home 排在第一位是为了保证 `/`（`initial: true`）是根初始路由。注意 DI 的 `ExternalModule` 顺序（`di.dart`）与路由合并顺序（`_registeredModules()`）是两份独立列表：前者决定注册顺序，后者决定路由顺序；两者都由引导测试覆盖（模块 id 列表、路径集合、无 admin on mobile）。
 
-### 7.3 根路由：desktop 扁平合并 vs mobile 嵌套 Tabs
+### 7.3 两端根路由：统一的嵌套 `AutoTabsRouter`
 
-**desktop（`apps/desktop/lib/app/app_router.dart`）** —— 37 行，纯合并：
+两端 `AppRouter` 同构：把一级导航项作为 Shell 路由的 children，其余路由平铺在 Shell 之后；`push` / `pushPath` 覆写拦截 Tab 根，先 `popUntilRoot()` 再 `innerRouterOf<TabsRouter>(shellRouteName)!.setActiveIndex(index)`，因此切 Tab 不产生新的 root 栈帧，二级页 push 到 root 栈覆盖外壳。差异只在 Tab 集合与外壳 UI（desktop `NavigationRail` + 顶栏，mobile `NavigationBar`）。
 
-```dart
-class AppRouter extends RootStackRouter {
-  AppRouter({required List<AppModule> Function() modules}) : _modules = modules;
-  final List<AppModule> Function() _modules;
-  late final List<AutoRoute> _routes =
-      _modules().expand((AppModule module) => module.routes).toList(growable: false);
-  List<String> get moduleIds => _modules().map((AppModule m) => m.moduleId).toList(growable: false);
-  @override
-  List<AutoRoute> get routes => _routes;
-}
-```
+| 端 | Shell 页面名 | Tab 根（顺序） | 平铺二级路由 |
+|---|---|---|---|
+| mobile | `GxkMobileShellRoute` → `GxkMobileShellPage` | 5 个：`/`、`/discover/rank`、`/community`、`/membership/checkin`、`/me` | 27 条 |
+| desktop | `GxkDesktopShellRoute` → `GxkDesktopShellPage` | 7 个：`/`、`/games`、`/discover/rank`、`/community/notes`、`/membership/checkin`、`/system/about`、`/admin` | 43 条 |
 
-50 条路由平铺为一个 root stack；桌面外壳 `GxkDesktopShell` 是包在 `MaterialApp.router` 外层的持久 `NavigationRail` + 顶栏（通过 `StackRouterScope` 提供 `context.router`），左侧选中项由当前路径与各导航项 `prefix` 最长前缀匹配计算；点击导航项调用 `_openPath(context, path)`（`matcher.match` → `push`，`onFailure` 忽略）。桌面不走嵌套 Tabs，二级页与一级页在同一 root stack 上推入，rail 始终常驻。
+**desktop 特有约束**：`GxkDesktopShellNav.admin` 始终是最后一个 Tab 根，非管理员仅在 `NavigationRail.destinations` 中隐藏该项，因此前 6 个索引与 `tabRoutes` 恒定对齐；登出后若当前索引落在 admin 上则回到 0。外壳的 `CallbackShortcuts`（Ctrl+K / ⌘K）置于 `Focus(autofocus: true)` 的**祖先**位置，保证快捷键从焦点链冒泡命中；顶栏搜索与账号按钮经 `pushRoutePath(rootRouter, path)` 走同一分发管线。
 
-**mobile（`apps/mobile/lib/app/app_router.dart`）** —— 嵌套 `AutoTabsRouter`：
-
-`_buildLayout()` 步骤：
+**两端 `_buildLayout()` 共同步骤**（以 mobile 为例）：
 
 1. `flat` = 7 模块 `routes` 合并（32 条）；
 2. 建 `byPath` 索引（`route.path → AutoRoute`）；
@@ -963,20 +954,21 @@ flowchart TB
 
 - Tab 子路由是**用 `source.page` 重建的 `AutoRoute`**，只保留 `page`/`path`/`initial`；当前 5 个 Tab 根页面均无可构造参数，这是该写法的前提（若将来 Tab 根需要参数，应改为保留原 `AutoRoute` 只改 path）。
 - 其余 27 条平铺路由使用**原始 `AutoRoute` 对象**（含页面构造参数与 `path` 绝对路径）；根级 `AutoRoute` 的 path 以 `/` 开头在 `AutoTabsRouter` 之外是合法的 top-level 声明。
-- 展平后的完整路径集合恰好 32 条，与 7 模块 32 条 spec 一一对应（引导测试 `_flattenRoutes` 验证）。
+- 展平后的完整路径集合恰好 32 条，与 7 模块 32 条 spec 一一对应（引导测试 `_flattenRoutes` 验证）；desktop 同样展平为 50 条，与 8 模块 50 条 spec 一一对应。
+- desktop 的 `GxkDesktopShellNav.admin` 作为唯一管理员 Tab 根在 `AppRouter` 中无条件声明（依赖 `gxk_module_admin` 在桌面端注册），可见性由外壳按 `AuthRepository.currentSession.user.isAdmin` 或 `AppRouter.isAdmin` 控制。
 
-### 7.4 移动端 Shell 与 TabBar 隐藏原理
+### 7.4 Shell 与外壳遮挡原理（双端一致）
 
 ```mermaid
 flowchart LR
     subgraph STACK["Navigator root stack（自底向上）"]
         direction BT
-        S1["Shell 页<br/>Scaffold(body: AutoTabsRouter,<br/>bottomNavigationBar: NavigationBar)"]
-        S2["二级页（如 GameDetailPage）<br/>自带 Scaffold，无底部栏"]
+        S1["Shell 页<br/>Scaffold(body: AutoTabsRouter,<br/>NavigationBar / NavigationRail + 顶栏)"]
+        S2["二级页（如 GameDetailPage / SearchPage）<br/>自带 Scaffold，无 Shell 外壳"]
         S3["更深二级页 ..."]
         S1 --> S2 --> S3
     end
-    NOTE["底栏只属于 Shell 页的 Scaffold；<br/>二级页在 root 栈上 push 后完全覆盖 Shell →<br/>底栏自动不可见；pop 回 Shell →<br/>IndexedStack 保留原 Tab 选中与状态"]
+    NOTE["底栏/侧栏只属于 Shell 页的 Scaffold；<br/>二级页在 root 栈上 push 后完全覆盖 Shell →<br/>外壳自动不可见；pop 回 Shell →<br/>IndexedStack 保留原 Tab 选中与状态"]
     STACK --- NOTE
 ```
 
@@ -1001,11 +993,14 @@ AutoTabsRouter(
 )
 ```
 
+`GxkDesktopShellPage` 结构相同，仅把 `bottomNavigationBar: NavigationBar` 换成常驻左侧 `NavigationRail` + 顶栏，`selectedIndex: tabsRouter.activeIndex`、`onDestinationSelected: tabsRouter.setActiveIndex`；`Child` 为当前 Tab 的内容。
+
 | 行为 | 旧实现（已删除） | 现实现（AutoTabsRouter） |
 |---|---|---|
-| 切 Tab | 手写 `_selectedIndex` + `setState` / 误 push 页面 | `TabsRouter.setActiveIndex`，root 栈长度不变 |
+| 切 Tab | mobile 手写 `_selectedIndex` + `setState`；desktop 手写最长前缀匹配 + `_openPath` push 页面 | `TabsRouter.setActiveIndex`，两端 root 栈长度均为 1 |
 | Tab 状态保持 | 每次重建页面 | `IndexedStack` 保留各 Tab 子树 |
-| 二级页盖住底栏 | 按路径手动 `_isTabRootPath` 隐藏，pop 回不恢复（Shell 未重建） | 二级页是 root 栈新页，天然全屏覆盖；pop 恢复 Shell 原状 |
+| 二级页盖住外壳 | mobile 按路径手动 `_isTabRootPath` 隐藏，pop 回不恢复；desktop 则一直叠在同一 root 栈上 | 二级页是 root 栈新页，天然全屏覆盖；pop 恢复 Shell 原状 |
+| 快捷键 | desktop `_openPath` 自行 `matcher.match` | `CallbackShortcuts` 在 `Focus(autofocus: true)` 祖先位置，调用统一 `_openPath` → `pushRoutePath` |
 | 深链打开 Tab 根（如 `gxk://me`） | 可能叠第二个 Shell | 解析为 `Shell(MeRoute)` → `push` 被拦截 → 切 Tab |
 
 ### 7.5 移动端 `push` / `pushPath` 拦截流程
@@ -1244,23 +1239,21 @@ sequenceDiagram
     end
 ```
 
-### 8.6 桌面 Shell 导航项点击
+### 8.6 桌面 Shell 导航项点击（Tab 模式）
 
 ```mermaid
 sequenceDiagram
     actor U as 用户
-    participant Rail as NavigationRail（GxkDesktopShell）
-    participant Ctx as context.router（StackRouterScope）
+    participant Rail as NavigationRail（GxkDesktopShellPage）
+    participant Tabs as AutoTabsRouter / TabsRouter
     participant R as AppRouter
-    participant P as 目标页面
+    participant P as 目标 Tab 页面
 
-    U->>Rail: 点击「游戏库」（prefix '/games'）
-    Rail->>Ctx: _openPath(context, '/games')
-    Ctx->>R: matcher.match('/games')
-    R-->>Ctx: [RouteMatch(GameListRoute)]
-    Ctx->>R: push(PageRouteInfo.fromMatch(matches.first), onFailure: 忽略)
-    R-->>P: root 栈推入 GameListPage
-    Note over Rail: 选中态 = 当前路径与 primary/admin 各项 prefix 的最长前缀匹配<br/>（'/games/93...' 仍高亮「游戏库」）
+    U->>Rail: 点击「游戏库」（/games，index 1）
+    Rail->>Tabs: tabsRouter.setActiveIndex(1)
+    Tabs->>P: IndexedStack 切换到 GamesRoute 子树
+    Note over R: root 栈不 push，长度保持 1；<br/>selectedIndex = tabsRouter.activeIndex
+    Note over Rail: 顶栏搜索 / Ctrl+K / 账号按钮经<br/>pushRoutePath(rootRouter, path) 分发：<br/>Tab 根切 Tab，二级页 push 覆盖外壳
 ```
 
 ---
@@ -1283,9 +1276,9 @@ sequenceDiagram
 | `gxk_routing/test/external_router_test.dart`（9 例） | 路径打开并传强类型参数、外部 scheme/site 链接归一化后解析、未知路径/不支持链接 `noMatch`、未登录重定向并返回 `RouteLoginRequired`、已登录打开但非管理员 `forbidden`、`externalDeepLink:false` 的外部/内部差异、invoker 抛错 → `targetUnavailable`、`DeepLinkLauncher` 委托、`CallbackRouteAuthGuard` 回调驱动守卫 |
 | `gxk_routing/test/deep_link_service_test.dart`（4 例） | 冷启动链接 + 实时链接各自只处理一次、`start` 幂等与 `dispose` 停止监听、`getInitialLink` 抛错回退 `getLatestLink`、launcher 异常经 `onError` 上报且流不中断 |
 | `apps/mobile/test/bootstrap_test.dart`（3 例） | 7 模块装配无 admin、32 条 spec == 展平路由路径集合、`moduleId` 集合 == `router.moduleIds`、所有 invoker 可解析（各 contributor 在 `buildInvoker` 中**立即**解析 Navigator，故此断言同时覆盖 DI 微包注册完整性）、`/games/42`、`/discover/topics/d%E5%8A%A0%E5%AF%86`、`/search?keyword=...` 解码、逐路径精确反查（`/login`→`LoginRoute`、`/me/favorites`→`FavoritesRoute`、`/games/hot`→`HotRankRoute`、`/games/42`→`GameDetailRoute`、不存在→`null`） |
-| `apps/desktop/test/bootstrap_test.dart`（3 例） | 8 模块装配含 admin、50 条 spec == 50 条路由、`moduleId` 集合 == `router.moduleIds`、同上 invoker 与精确反查 |
+| `apps/desktop/test/bootstrap_test.dart`（3 例） | 8 模块装配含 admin、50 条 spec == 展平路由树 50 条路径、`moduleId` 集合 == `router.moduleIds`、同上 invoker 与逐路径精确反查（含 Tab 根初始子路由形态） |
 | `apps/mobile/test/mobile_shell_test.dart`（5 例） | 5 Tab 规范且无 admin；点 Tab 切换不改变 `router.stack` 长度；4 个二级路径 push 后 `NavigationBar` 消失、pop 恢复；二级页返回保留原 Tab；`pushPath('/me')` 与二级页上 `pushPath('/community')` 不叠第二个 Shell（`router.stack` 长度 1） |
-| `apps/desktop/test/desktop_shell_test.dart`（6 例） | 6 个一级导航项；rail 选中态随路径前缀变化；admin 项仅管理员可见；账号菜单登录/登出 |
+| `apps/desktop/test/desktop_shell_test.dart`（9 例） | 6 个一级导航项；点 rail 切换不改变 `router.stack` 长度；admin 项仅管理员可见且可切换；5 个二级路径 push 后 `NavigationRail` 消失、pop 恢复；二级页返回保留原 Tab；`pushPath` 到 Tab 根不叠第二个 Shell；Ctrl+K / 顶栏搜索按钮打开 `/search`；账号菜单登录；窄窗口无 overflow |
 | 8 模块 `*_navigator_impl_test.dart` | Navigator 契约实现调用到正确的路由/路径（模块自身视角） |
 
 门禁命令（仓库根无 build_runner；生成物已在本地，CI 需先各包 `dart run build_runner build`）：
@@ -1345,7 +1338,7 @@ flutter analyze   # 在根目录
 | 1 | `RouteLoginRequired.returnTo` 只记录不消费 | 未登录用户从深链进入、登录成功后停在登录前页而非原目标 | 登录成功处读取 `returnTo` 并 `launch(returnTo)`（`fromExternal: false`）；由 `AuthNavigator` 或会话状态监听实现 |
 | 2 | `RouteInvoker` 固定 `Future<void>` | 无法拿到目标页 pop 的返回值 | 泛型化为 `Future<T?>` 并同步升级 Navigator 契约（会影响全部 50 条 spec 的 invoker 闭包） |
 | 3 | `DeepLinkService` 进程内同 URL 只处理一次 | 用户重复点击同一链接不会二次跳转 | 改为带时间窗（如 2s）的去重或「相同 URL 但当前栈不在目标页时允许」策略 |
-| 4 | 桌面外壳 `_openPath` 自行 `matcher.match` | 与 `pushRoutePath` 两处逻辑，未来若改匹配策略需改两处 | 统一改为 `pushRoutePath(context.router, path)`（`onFailure` 忽略可通过 try/catch 或新增参数） |
+| 4 | 桌面 7 个 Tab 根与 `/games/hot`、`/games/:articleId` 等二级路径同前缀 | 若 auto_route 改为前缀匹配，二级路径可能被吞进 `/games` Tab | 当前依赖 `matcher.match` 精确匹配完整路径段；双端引导测试逐路径精确反查兜底 |
 | 5 | 移动端 Tab 根以 `source.page` 重建 `AutoRoute` | Tab 根将来带构造参数会丢失 | 保留源 `AutoRoute` 仅重写 `path`/`initial`（需确认 auto_route 11 `AutoRoute` 是否提供 `copyWith` 等价能力，否则用 `RouteData` 包装） |
 | 6 | `di.dart` 的 `ExternalModule` 列表与 `_registeredModules()` 是两份手写清单 | 新增模块可能只改了一处；但 `_registeredModules()` 通过 `GetIt.I<GxkModuleX>()` 取模块、且所有 `buildInvoker` 在构建期即解析 Navigator，漏注册 DI 微包会让 `bootstrap()` 直接抛错，双端引导测试可兜住 | 生成期模块清单（codegen 汇总 `MicroPackageModule`）或把模块列表收敛为一个常量源 |
 | 7 | `GxkModuleX` 与多数 Navigator/Repository 为 `@Singleton` 急切注册 | 启动时构造全部 Repository/DB | 评估 `@LazySingleton` 或 `@Injectable` 按需解析（需同步调整 `_registeredModules()` 取模块的时机） |
@@ -1376,8 +1369,8 @@ flutter analyze   # 在根目录
 | 贡献者（Contributor） | 模块内实现 `RouteContributor` 的类，返回该模块全部 `RouteUrlSpec` |
 | URL 契约（Spec） | 一条「模式 + 参数声明 + invoker 构造器 + 守卫元数据」的不可变声明 |
 | Invoker | `Future<void> Function(RouteArgs)`，由 `buildInvoker(locator)` 惰性生成，调用目标模块 Navigator |
-| 根路由（Root Router） | 应用层 `AppRouter extends RootStackRouter`，合并全部模块路由；桌面扁平、移动端含 Shell |
-| Shell | 持久外壳：桌面 `GxkDesktopShell`（NavigationRail），移动端 `GxkMobileShellPage`（`AutoTabsRouter` + `NavigationBar`） |
+| 根路由（Root Router） | 应用层 `AppRouter extends RootStackRouter`；两端均为 Shell（Tab 子路由）+ 平铺二级路由，并拦截 Tab 根 push |
+| Shell | 持久外壳：桌面 `GxkDesktopShellPage`（`AutoTabsRouter` + `NavigationRail` + 顶栏），移动端 `GxkMobileShellPage`（`AutoTabsRouter` + `NavigationBar`） |
 | 通路 ①/②/③ | 强类型 Route push / 规范路径 `pushRoutePath` / 外部 URL 经 `ExternalRouter` |
 | 双清单校验 | 引导测试断言「URL spec 模式集合 == 合并路由树展平路径集合」 |
 | 归一化（Normalize） | 把 `/path`、`gxk://...`、`https://gxkgame.com/...` 转成应用内相对路径的纯函数 |

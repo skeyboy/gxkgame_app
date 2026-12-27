@@ -7,7 +7,7 @@ import 'package:gxk_desktop/app/app_router.dart';
 import 'package:gxk_desktop/app/gxk_desktop_shell.dart';
 import 'package:gxk_ui/gxk_ui.dart';
 
-const List<String> _shellPaths = <String>[
+const List<String> _tabPaths = <String>[
   AppRoutePaths.home,
   AppRoutePaths.games,
   AppRoutePaths.discoverRank,
@@ -15,14 +15,23 @@ const List<String> _shellPaths = <String>[
   AppRoutePaths.membershipCheckin,
   AppRoutePaths.systemAbout,
   AppRoutePaths.admin,
+];
+
+const List<String> _secondaryPaths = <String>[
   AppRoutePaths.search,
   AppRoutePaths.login,
+  AppRoutePaths.hotRank,
+  '/games/42',
+  AppRoutePaths.settings,
 ];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  AppRouter createRouter() => AppRouter(modules: () => <AppModule>[_ShellTestModule()]);
+  AppRouter createRouter({bool? isAdmin}) => AppRouter(
+        modules: () => <AppModule>[_ShellTestModule()],
+        isAdmin: isAdmin,
+      );
 
   Future<AppRouter> pumpShell(
     WidgetTester tester, {
@@ -34,18 +43,24 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final AppRouter router = createRouter();
+    final AppRouter router = createRouter(isAdmin: isAdmin);
     await tester.pumpWidget(
       MaterialApp.router(
         theme: GxkTheme.light(),
         routerConfig: router.config(),
-        builder: (BuildContext context, Widget? child) =>
-            GxkDesktopShell(router: router, child: child, isAdmin: isAdmin),
       ),
     );
     await tester.pumpAndSettle();
     return router;
   }
+
+  Finder railLabel(String label) => find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text(label),
+      );
+
+  int selectedRail(WidgetTester tester) =>
+      tester.widget<NavigationRail>(find.byType(NavigationRail)).selectedIndex ?? -1;
 
   test('primary rail exposes six canonical destinations', () {
     expect(GxkDesktopShellNav.primary, hasLength(6));
@@ -61,7 +76,7 @@ void main() {
     expect(GxkDesktopShellNav.admin.adminOnly, isTrue);
   });
 
-  testWidgets('desktop shell renders 6 rail items, top bar and navigates', (
+  testWidgets('rail taps switch the AutoTabsRouter in place without pushing routes', (
     WidgetTester tester,
   ) async {
     final AppRouter router = await pumpShell(tester);
@@ -69,31 +84,118 @@ void main() {
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).destinations.length, 6);
     for (final String label in <String>['首页', '游戏库', '发现', '社区', '会员', '关于']) {
-      expect(
-        find.descendant(of: find.byType(NavigationRail), matching: find.text(label)),
-        findsOneWidget,
-      );
+      expect(railLabel(label), findsOneWidget);
     }
-    expect(find.text('全局搜索'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, '全局搜索'), findsOneWidget);
     expect(find.widgetWithText(TextButton, '登录'), findsOneWidget);
     expect(router.currentPath, AppRoutePaths.home);
+    expect(selectedRail(tester), 0);
+    expect(find.text('page:/'), findsOneWidget);
 
-    await tester.tap(find.text('发现'));
-    await tester.pumpAndSettle();
+    for (final (int index, String label) in <(int, String)>[
+      (1, '游戏库'),
+      (2, '发现'),
+      (3, '社区'),
+      (4, '会员'),
+      (5, '关于'),
+      (0, '首页'),
+    ]) {
+      await tester.tap(railLabel(label));
+      await tester.pumpAndSettle();
 
-    expect(router.currentPath, AppRoutePaths.discoverRank);
-    expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).selectedIndex, 2);
+      expect(router.stack, hasLength(1), reason: 'switching to $label must not push');
+      expect(router.currentPath, _tabPaths[index], reason: 'tab $label');
+      expect(selectedRail(tester), index, reason: 'tab $label');
+      expect(find.byType(NavigationRail), findsOneWidget, reason: 'tab $label keeps the rail');
+      expect(find.text('page:${_tabPaths[index]}'), findsOneWidget, reason: 'tab $label body');
+    }
   });
 
   testWidgets('admin entry is shown only when isAdmin is true', (WidgetTester tester) async {
-    await pumpShell(tester, isAdmin: true);
+    final AppRouter router = await pumpShell(tester, isAdmin: true);
 
     expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).destinations.length, 7);
-    expect(find.text('管理后台'), findsOneWidget);
+    expect(railLabel('管理后台'), findsOneWidget);
+    expect(router.tabRouteNames, hasLength(7));
+
+    await tester.tap(railLabel('管理后台'));
+    await tester.pumpAndSettle();
+    expect(router.stack, hasLength(1));
+    expect(router.currentPath, AppRoutePaths.admin);
+    expect(selectedRail(tester), 6);
 
     await pumpShell(tester, isAdmin: false);
     expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).destinations.length, 6);
-    expect(find.text('管理后台'), findsNothing);
+    expect(railLabel('管理后台'), findsNothing);
+  });
+
+  testWidgets('secondary pages cover the shell and hide the rail', (WidgetTester tester) async {
+    final AppRouter router = await pumpShell(tester);
+
+    for (final String secondary in _secondaryPaths) {
+      // Do not await navigation: the route transition needs tester.pump to advance.
+      router.pushPath(secondary);
+      await tester.pumpAndSettle();
+
+      expect(router.currentPath, secondary);
+      expect(router.stack, hasLength(2), reason: '$secondary is pushed above the shell');
+      expect(find.byType(NavigationRail), findsNothing, reason: '$secondary must cover the rail');
+      expect(find.text('page:$secondary'), findsOneWidget);
+      expect(find.text('page:/'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.currentPath, AppRoutePaths.home);
+      expect(find.byType(NavigationRail), findsOneWidget, reason: 'popping $secondary restores rail');
+      expect(selectedRail(tester), 0);
+    }
+  });
+
+  testWidgets('returning from a secondary page keeps the tab that opened it', (
+    WidgetTester tester,
+  ) async {
+    final AppRouter router = await pumpShell(tester);
+
+    await tester.tap(railLabel('发现'));
+    await tester.pumpAndSettle();
+    expect(router.currentPath, AppRoutePaths.discoverRank);
+
+    router.pushPath(AppRoutePaths.search);
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsNothing);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(router.currentPath, AppRoutePaths.discoverRank);
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(selectedRail(tester), 2);
+  });
+
+  testWidgets('a tab-root push switches tab instead of stacking a second shell', (
+    WidgetTester tester,
+  ) async {
+    final AppRouter router = await pumpShell(tester);
+
+    router.pushPath(AppRoutePaths.games);
+    await tester.pumpAndSettle();
+    expect(router.stack, hasLength(1));
+    expect(router.currentPath, AppRoutePaths.games);
+    expect(selectedRail(tester), 1);
+    expect(find.byType(NavigationRail), findsOneWidget);
+
+    // From a secondary page, navigating to a tab root returns to the shell and
+    // selects that tab.
+    router.pushPath(AppRoutePaths.search);
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsNothing);
+
+    router.pushPath(AppRoutePaths.communityNotes);
+    await tester.pumpAndSettle();
+    expect(router.stack, hasLength(1));
+    expect(router.currentPath, AppRoutePaths.communityNotes);
+    expect(selectedRail(tester), 3);
+    expect(find.byType(NavigationRail), findsOneWidget);
   });
 
   testWidgets('Ctrl+K shortcut and search button open /search', (WidgetTester tester) async {
@@ -105,9 +207,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.currentPath, AppRoutePaths.search);
 
-    await tester.tap(find.text('首页'));
+    // Secondary pages cover the shell: pop back before tapping a rail item.
+    router.pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('全局搜索'));
+    await tester.tap(railLabel('首页'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, '全局搜索'));
     await tester.pumpAndSettle();
     expect(router.currentPath, AppRoutePaths.search);
   });
@@ -146,13 +251,13 @@ class _ShellTestModule implements AppModule {
   RouteContributor get routeContributor => const _NoopRouteContributor();
 
   @override
-  List<AutoRoute> get routes => _shellPaths
+  List<AutoRoute> get routes => <String>[..._tabPaths, ..._secondaryPaths]
       .map(
         (String path) => AutoRoute(
           path: path,
           page: PageInfo.builder(
             _routeName(path),
-            builder: (BuildContext context, RouteData data) => Center(child: Text('route:$path')),
+            builder: (BuildContext context, RouteData data) => Center(child: Text('page:$path')),
           ),
         ),
       )
@@ -160,7 +265,6 @@ class _ShellTestModule implements AppModule {
 }
 
 String _routeName(String path) => 'ShellTest${path.replaceAll('/', '_').replaceAll(':', '')}';
-
 
 class _NoopRouteContributor implements RouteContributor {
   const _NoopRouteContributor();

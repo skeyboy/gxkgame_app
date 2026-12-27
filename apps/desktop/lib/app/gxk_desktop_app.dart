@@ -3,13 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:gxk_l10n/gxk_l10n.dart';
 import 'package:gxk_ui/gxk_ui.dart';
 
-import 'gxk_desktop_shell.dart';
-
 /// Desktop composition root widget.
 ///
-/// The app layer owns only the shell: theme, localization provider, the
-/// persistent desktop navigation rail and the root router. Every screen comes
-/// from a feature module's route list.
+/// The app layer owns only the theme, localization provider and the root
+/// router. The tabbed shell is the initial route (`GxkDesktopShellRoute`) and
+/// every screen comes from a feature module's route list.
 class GxkDesktopApp extends StatelessWidget {
   const GxkDesktopApp({required this.router, super.key});
 
@@ -32,8 +30,6 @@ class GxkDesktopApp extends StatelessWidget {
             return DeepLink.defaultPath;
           },
         ),
-        builder: (BuildContext context, Widget? child) =>
-            GxkDesktopShell(router: router, child: child),
       ),
     );
   }
