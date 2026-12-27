@@ -85,6 +85,9 @@ class _FakeDiscoveryNavigator implements DiscoveryNavigator {
   final List<String> calls = <String>[];
 
   @override
+  Future<void> openDiscover() async => calls.add('discover');
+
+  @override
   Future<void> openRank() async => calls.add('rank');
 
   @override

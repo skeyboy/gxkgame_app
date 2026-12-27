@@ -14,6 +14,9 @@ class CommunityNavigatorImpl implements CommunityNavigator {
   final RootStackRouter _router;
 
   @override
+  Future<void> openCommunity() => _pushPath('/community');
+
+  @override
   Future<void> openNotes() => _pushPath(AppRoutePaths.communityNotes);
 
   @override

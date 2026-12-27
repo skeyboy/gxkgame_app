@@ -16,6 +16,9 @@ class DiscoveryNavigatorImpl implements DiscoveryNavigator {
   final RootStackRouter _router;
 
   @override
+  Future<void> openDiscover() => _router.push<void>(DiscoverShellRoute());
+
+  @override
   Future<void> openRank() => _router.push<void>(DiscoverRankRoute());
 
   @override

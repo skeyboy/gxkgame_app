@@ -24,6 +24,8 @@ abstract interface class AuthNavigator {
 }
 
 abstract interface class HomeNavigator {
+  Future<void> toHome();
+
   Future<void> toSearch({String? keyword});
 
   Future<void> toDetail(String articleId);
@@ -34,6 +36,8 @@ abstract interface class HomeNavigator {
 }
 
 abstract interface class DiscoveryNavigator {
+  Future<void> openDiscover();
+
   Future<void> openRank();
 
   Future<void> openRecommend();
@@ -48,6 +52,8 @@ abstract interface class DiscoveryNavigator {
 }
 
 abstract interface class CommunityNavigator {
+  Future<void> openCommunity();
+
   Future<void> openNotes();
 
   Future<void> openFaq();
@@ -56,6 +62,8 @@ abstract interface class CommunityNavigator {
 }
 
 abstract interface class MembershipNavigator {
+  Future<void> openMe();
+
   Future<void> openCheckin();
 
   Future<void> openLottery();

@@ -15,6 +15,9 @@ class HomeNavigatorImpl implements HomeNavigator {
   final RootStackRouter _router;
 
   @override
+  Future<void> toHome() => _pushByPath(AppRoutePaths.home);
+
+  @override
   Future<void> toSearch({String? keyword}) async {
     if (GetIt.I.isRegistered<GameNavigator>()) {
       await GetIt.I<GameNavigator>().openSearch(keyword: keyword);

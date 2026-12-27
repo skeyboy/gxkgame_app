@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:gxk_contracts/gxk_contracts.dart';
 import 'package:gxk_module_system/src/router/system_module_router.dart';
+import 'package:gxk_module_system/src/routing/system_route_contributor.dart';
 import 'package:injectable/injectable.dart';
 
 /// System feature module descriptor.
@@ -16,4 +17,7 @@ class GxkModuleSystem implements AppModule {
 
   @override
   List<AutoRoute> get routes => SystemModuleRouter().routes;
+
+  @override
+  RouteContributor get routeContributor => const SystemRouteContributor();
 }

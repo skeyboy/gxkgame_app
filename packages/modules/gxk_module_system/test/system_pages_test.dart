@@ -27,6 +27,9 @@ class _FakeMembershipNavigator implements MembershipNavigator {
   int supportCalls = 0;
 
   @override
+  Future<void> openMe() => Future<void>.value();
+
+  @override
   Future<void> openSupport() async {
     supportCalls++;
   }

@@ -14,6 +14,9 @@ class MembershipNavigatorImpl implements MembershipNavigator {
   final RootStackRouter _router;
 
   @override
+  Future<void> openMe() => _pushPath(AppRoutePaths.me);
+
+  @override
   Future<void> openCheckin() => _pushPath(AppRoutePaths.membershipCheckin);
 
   @override

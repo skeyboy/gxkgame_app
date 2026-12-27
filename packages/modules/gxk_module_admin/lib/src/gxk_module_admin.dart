@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:gxk_contracts/gxk_contracts.dart';
 import './router/admin_module_router.dart';
+import './routing/admin_route_contributor.dart';
 import 'package:injectable/injectable.dart';
 
 /// Desktop-only administration feature module descriptor.
@@ -16,4 +17,7 @@ class GxkModuleAdmin implements AppModule {
 
   @override
   List<AutoRoute> get routes => AdminModuleRouter().routes;
+
+  @override
+  RouteContributor get routeContributor => const AdminRouteContributor();
 }

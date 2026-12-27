@@ -91,6 +91,9 @@ class _FakeHomeNavigator implements HomeNavigator {
   final List<String> calls = <String>[];
 
   @override
+  Future<void> toHome() async => calls.add('home');
+
+  @override
   Future<void> toSearch({String? keyword}) async => calls.add('search:$keyword');
 
   @override
@@ -124,6 +127,9 @@ class _FakeDiscoveryNavigator implements DiscoveryNavigator {
   final List<String> calls = <String>[];
 
   @override
+  Future<void> openDiscover() async => calls.add('discover');
+
+  @override
   Future<void> openRank() async => calls.add('rank');
 
   @override
@@ -144,6 +150,9 @@ class _FakeDiscoveryNavigator implements DiscoveryNavigator {
 
 class _FakeCommunityNavigator implements CommunityNavigator {
   final List<String> calls = <String>[];
+
+  @override
+  Future<void> openCommunity() async => calls.add('community');
 
   @override
   Future<void> openNotes() async => calls.add('notes');
