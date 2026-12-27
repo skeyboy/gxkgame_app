@@ -9,6 +9,7 @@ workspace:
   - packages/gxk_core
   - packages/gxk_contracts
   - packages/gxk_network
+  - packages/gxk_routing
   - packages/gxk_database
   - packages/gxk_l10n
   - packages/gxk_ui
